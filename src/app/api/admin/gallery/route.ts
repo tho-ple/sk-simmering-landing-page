@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 const GALLERY_BUCKET = "gallery";
@@ -63,6 +64,9 @@ export async function DELETE(request: NextRequest) {
       .eq("id", id);
 
     if (dbError) throw dbError;
+
+    revalidatePath("/");
+    revalidatePath("/gallery");
 
     return NextResponse.json({ ok: true });
   } catch {

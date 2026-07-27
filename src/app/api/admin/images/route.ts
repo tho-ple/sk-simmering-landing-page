@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createServerClient } from "@supabase/ssr";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
@@ -141,6 +142,8 @@ export async function POST(request: NextRequest) {
           { onConflict: "filename" }
         );
       if (insertError) throw insertError;
+      revalidatePath("/");
+      revalidatePath("/gallery");
     }
 
     const publicPath = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${storagePath}`;

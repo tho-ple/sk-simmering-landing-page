@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export async function GET() {
@@ -65,6 +66,10 @@ export async function POST(request: NextRequest) {
 
     if (error) throw error;
 
+    revalidatePath("/");
+    revalidatePath("/admin/blog");
+    revalidatePath(`/posts/${slug}`);
+
     return NextResponse.json({ slug }, { status: 201 });
   } catch {
     return NextResponse.json(
@@ -87,6 +92,10 @@ export async function DELETE(request: NextRequest) {
     const { error } = await sb.from("posts").delete().eq("slug", slug);
 
     if (error) throw error;
+
+    revalidatePath("/");
+    revalidatePath("/admin/blog");
+    revalidatePath(`/posts/${slug}`);
 
     return NextResponse.json({ ok: true });
   } catch {

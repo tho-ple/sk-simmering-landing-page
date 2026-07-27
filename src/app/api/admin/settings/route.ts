@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 export async function GET() {
@@ -33,6 +34,8 @@ export async function PUT(request: NextRequest) {
       .upsert(rows, { onConflict: "key" });
 
     if (error) throw error;
+
+    revalidatePath("/");
 
     return NextResponse.json({ ok: true });
   } catch {
