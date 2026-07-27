@@ -37,7 +37,7 @@ export async function middleware(req: NextRequest) {
 
   const isProtectedPage =
     pathname.startsWith("/admin") &&
-    !pathname.startsWith("/admin/login") &&
+    !pathname.startsWith("/login") &&
     !pathname.startsWith("/auth/callback");
 
   const isProtectedAPI = pathname.startsWith("/api/admin/");
@@ -58,7 +58,7 @@ export async function middleware(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
     const loginUrl = req.nextUrl.clone();
-    loginUrl.pathname = "/admin/login";
+    loginUrl.pathname = "/login";
     return NextResponse.redirect(loginUrl);
   }
 
@@ -68,7 +68,7 @@ export async function middleware(req: NextRequest) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
     const loginUrl = req.nextUrl.clone();
-    loginUrl.pathname = "/admin/login";
+    loginUrl.pathname = "/login";
     loginUrl.searchParams.set("error", "not_allowed");
     return NextResponse.redirect(loginUrl);
   }

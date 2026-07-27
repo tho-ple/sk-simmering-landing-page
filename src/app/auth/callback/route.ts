@@ -7,7 +7,7 @@ export async function GET(req: NextRequest) {
   const tokenHash = searchParams.get("token_hash");
   const type = searchParams.get("type");
 
-  const errorUrl = `${origin}/admin/login?error=auth_failed`;
+  const errorUrl = `${origin}/login?error=auth_failed`;
 
   function createSupabase(res: NextResponse) {
     return createServerClient(

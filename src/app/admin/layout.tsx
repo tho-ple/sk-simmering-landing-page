@@ -15,7 +15,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const handleLogout = async () => {
     await fetch("/api/auth/signout", { method: "POST" });
-    window.location.href = "/admin/login";
+    window.location.href = "/login";
   };
 
   return (
