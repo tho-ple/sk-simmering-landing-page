@@ -45,7 +45,7 @@ export default function BlogPage() {
       <div className="flex items-center justify-between mb-6">
         <p className="text-gray-600">Beiträge verwalten und erstellen</p>
         <Link
-          href="/admin/new-post"
+          href="/admin/blog/new-post"
           className="bg-blue-600 text-white px-4 py-2.5 rounded-md hover:bg-blue-700 transition-colors font-medium text-sm"
         >
           Neuer Beitrag
@@ -58,7 +58,7 @@ export default function BlogPage() {
         <div className="text-center py-12 bg-gray-50 rounded-lg">
           <p className="text-gray-500">Noch keine Beiträge vorhanden.</p>
           <Link
-            href="/admin/new-post"
+            href="/admin/blog/new-post"
             className="text-blue-600 hover:underline mt-2 inline-block"
           >
             Ersten Beitrag erstellen
