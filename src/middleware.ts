@@ -40,9 +40,7 @@ export async function middleware(req: NextRequest) {
     !pathname.startsWith("/admin/login") &&
     !pathname.startsWith("/auth/callback");
 
-  const isProtectedAPI =
-    pathname.startsWith("/api/admin/") &&
-    req.method !== "GET";
+  const isProtectedAPI = pathname.startsWith("/api/admin/");
 
   if (!isProtectedPage && !isProtectedAPI) {
     return NextResponse.next();
