@@ -1,48 +1,72 @@
 import { Post } from "@/interfaces/post";
 import { GalleryImage } from "@/interfaces/gallery-image";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import fs from "fs";
-import matter from "gray-matter";
 import { join, extname, parse } from "path";
 
-const postsDirectory = join(process.cwd(), "_posts");
-
-export function getPostSlugs() {
-  return fs.readdirSync(postsDirectory);
+interface PostRow {
+  slug: string;
+  title: string;
+  date: string;
+  cover_image: string;
+  author_name: string;
+  author_picture: string;
+  og_image_url: string;
+  content: string;
 }
 
-export function getPostBySlug(slug: string) {
-  const realSlug = slug.replace(/\.md$/, "");
-  const fullPath = join(postsDirectory, `${realSlug}.md`);
-  const fileContents = fs.readFileSync(fullPath, "utf8");
-  const { data, content } = matter(fileContents);
-
-  return { ...data, slug: realSlug, content } as Post;
+function rowToPost(row: PostRow): Post {
+  return {
+    slug: row.slug,
+    title: row.title,
+    date: row.date,
+    coverImage: row.cover_image,
+    author: { name: row.author_name, picture: row.author_picture },
+    excerpt: "",
+    ogImage: { url: row.og_image_url },
+    content: row.content,
+  };
 }
 
-export function getAllPosts(): Post[] {
-  const slugs = getPostSlugs();
-  const posts = slugs
-    .map((slug) => getPostBySlug(slug))
-    // sort posts by date in descending order
-    .sort((post1, post2) => (post1.date > post2.date ? -1 : 1));
-  return posts;
+export async function getAllPosts(): Promise<Post[]> {
+  const sb = getSupabaseAdmin();
+  const { data } = await sb
+    .from("posts")
+    .select("*")
+    .order("date", { ascending: false });
+  return (data as PostRow[] | null)?.map(rowToPost) ?? [];
 }
 
-export function getRecentPosts(): Post[] {
-  const slugs = getPostSlugs();
-  const posts = slugs
-    .map((slug) => getPostBySlug(slug))
-    .filter((post) => !IsOlderThanOneMonth(post.date))
-    .sort((post1, post2) => (post1.date > post2.date ? -1 : 1));
-  return posts;
+export async function getPostBySlug(slug: string): Promise<Post | null> {
+  const sb = getSupabaseAdmin();
+  const { data } = await sb
+    .from("posts")
+    .select("*")
+    .eq("slug", slug)
+    .single();
+  return data ? rowToPost(data as PostRow) : null;
 }
 
-function IsOlderThanOneMonth(date: string): boolean {
-  const inputDate = new Date(date);
+export async function getRecentPosts(): Promise<Post[]> {
   const oneMonthAgo = new Date();
   oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+  const cutoff = oneMonthAgo.toISOString();
 
-  return inputDate < oneMonthAgo;
+  const sb = getSupabaseAdmin();
+  const { data } = await sb
+    .from("posts")
+    .select("*")
+    .gte("date", cutoff)
+    .order("date", { ascending: false });
+  return (data as PostRow[] | null)?.map(rowToPost) ?? [];
+}
+
+export async function getAllPostSlugs(): Promise<string[]> {
+  const sb = getSupabaseAdmin();
+  const { data } = await sb
+    .from("posts")
+    .select("slug");
+  return (data as { slug: string }[] | null)?.map((r) => r.slug) ?? [];
 }
 
 const galleryDirectory = join(process.cwd(), "public/assets/gallery");

@@ -6,9 +6,11 @@ import { MoreStories } from "@/app/_components/more-stories";
 import { GalleryCarousel } from "@/app/_components/gallery-carousel";
 import { getRecentPosts, getCarouselGalleryImages } from "@/lib/api";
 
-export default function Index() {
-  const recentPosts = getRecentPosts();
-  const carouselImages = getCarouselGalleryImages(5);
+export default async function Index() {
+  const [recentPosts, carouselImages] = await Promise.all([
+    getRecentPosts(),
+    Promise.resolve(getCarouselGalleryImages(5)),
+  ]);
 
   return (
     <main>
