@@ -13,18 +13,25 @@ export default async function Index() {
     getClubSettings(),
   ]);
 
+  const showGalerie = carouselImages.length > 0;
+  const showAnkündigungen = recentPosts.length > 0;
+
   return (
     <main>
       <Container>
         <Intro/>
         <div className="flex flex-col items-center space-y-16 py-16">
-          <Vereinsabend
-            location={clubSettings.vereinsabend_ort}
-            day={clubSettings.vereinsabend_tag}
-          />
-          <Kontakt />
-          {carouselImages.length > 0 && (
-            <section className="w-full max-w-4xl">
+          <div id="vereinsabend" className="w-full">
+            <Vereinsabend
+              location={clubSettings.vereinsabend_ort}
+              day={clubSettings.vereinsabend_tag}
+            />
+          </div>
+          <div id="kontakt" className="w-full">
+            <Kontakt />
+          </div>
+          {showGalerie && (
+            <section id="galerie" className="w-full max-w-4xl">
               <h2 className="mb-6 text-3xl font-bold tracking-tight">
                 Galerie
               </h2>
@@ -32,7 +39,11 @@ export default async function Index() {
             </section>
           )}
         </div>
-        {recentPosts.length > 0 && <MoreStories posts={recentPosts}/>}
+        {showAnkündigungen && (
+          <div id="ankündigungen">
+            <MoreStories posts={recentPosts} />
+          </div>
+        )}
       </Container>
     </main>
   );
