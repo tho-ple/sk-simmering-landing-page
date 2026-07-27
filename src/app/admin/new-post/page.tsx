@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { remark } from "remark";
@@ -33,6 +33,8 @@ export default function NewPostPage() {
   const [content, setContent] = useState("");
   const [previewHtml, setPreviewHtml] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [coverDragOver, setCoverDragOver] = useState(false);
+  const [authorDragOver, setAuthorDragOver] = useState(false);
 
   const refreshImages = () =>
     fetch("/api/admin/images")
@@ -76,6 +78,16 @@ export default function NewPostPage() {
     setUploading(null);
   };
 
+  const onDrop = useCallback((e: React.DragEvent, type: "cover" | "author") => {
+    e.preventDefault();
+    if (type === "cover") setCoverDragOver(false);
+    else setAuthorDragOver(false);
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith("image/")) {
+      handleUpload(file, type);
+    }
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -108,7 +120,6 @@ export default function NewPostPage() {
         <div className="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded mb-6">{error}</div>
       )}
 
-      {/* Mobile preview toggle */}
       <button
         type="button"
         onClick={() => setShowPreview(!showPreview)}
@@ -118,8 +129,8 @@ export default function NewPostPage() {
       </button>
 
       <div className="flex flex-col md:flex-row gap-6 md:gap-8 items-start">
-        {/* Left: Form */}
         <form onSubmit={handleSubmit} className={`flex-1 space-y-5 w-full ${showPreview ? "hidden md:block" : ""}`}>
+          {/* Title */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Titel *</label>
             <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required
@@ -127,29 +138,40 @@ export default function NewPostPage() {
               placeholder="Beitrags-Titel" />
           </div>
 
-          {/* Cover Image */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Cover-Bild</label>
-            <div className="flex flex-col sm:flex-row gap-2">
-              <select value={coverImage} onChange={(e) => setCoverImage(e.target.value)}
-                className="flex-1 px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white">
-                <option value="">— Kein Cover-Bild —</option>
-                {images.covers.map((img) => (
-                  <option key={img.path} value={img.path}>
-                    {img.name} ({img.path.replace("/assets/blog/", "")})
-                  </option>
-                ))}
-              </select>
-              <input ref={coverInputRef} type="file" accept="image/*" className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f, "cover"); e.target.value = ""; }} />
-              <button type="button" onClick={() => coverInputRef.current?.click()}
-                disabled={uploading === "cover"}
-                className="px-4 py-2.5 border border-gray-300 rounded-md hover:bg-gray-50 text-sm whitespace-nowrap disabled:opacity-50">
-                {uploading === "cover" ? "..." : "Hochladen"}
-              </button>
+          {/* Cover Image Section */}
+          <div className="border border-gray-200 rounded-lg p-4 bg-gray-50/50">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Cover-Bild</label>
+            <select value={coverImage} onChange={(e) => setCoverImage(e.target.value)}
+              className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white mb-3">
+              <option value="">— Kein Cover-Bild —</option>
+              {images.covers.map((img) => (
+                <option key={img.path} value={img.path}>
+                  {img.name} ({img.path.replace("/assets/blog/", "")})
+                </option>
+              ))}
+            </select>
+            <input ref={coverInputRef} type="file" accept="image/*" className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f, "cover"); e.target.value = ""; }} />
+            <div
+              onDragOver={(e) => { e.preventDefault(); setCoverDragOver(true); }}
+              onDragLeave={() => setCoverDragOver(false)}
+              onDrop={(e) => onDrop(e, "cover")}
+              onClick={() => coverInputRef.current?.click()}
+              className={`border-2 border-dashed rounded-md p-6 text-center cursor-pointer transition-colors ${
+                coverDragOver ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:border-blue-400 hover:bg-gray-50"
+              }`}
+            >
+              {uploading === "cover" ? (
+                <p className="text-sm text-gray-500">Wird hochgeladen...</p>
+              ) : (
+                <>
+                  <p className="text-sm text-gray-600">Cover-Bild hochladen</p>
+                  <p className="text-xs text-gray-400 mt-1">Klicken oder Datei hierher ziehen</p>
+                </>
+              )}
             </div>
             {coverImage && (
-              <div className="mt-2 relative group">
+              <div className="mt-3 relative group">
                 <img src={coverImage} alt="Cover preview" className="w-full h-40 object-cover rounded-md border" />
                 <button type="button" onClick={() => setCoverImage("")}
                   className="absolute top-2 right-2 bg-black/50 text-white text-xs px-2 py-1 rounded md:opacity-0 md:group-hover:opacity-100 transition-opacity">
@@ -159,47 +181,59 @@ export default function NewPostPage() {
             )}
           </div>
 
-          {/* Author */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Autor Name</label>
-              <input type="text" value={authorName} onChange={(e) => setAuthorName(e.target.value)}
-                className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="Max Mustermann" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Autor Bild</label>
-              <div className="flex flex-col sm:flex-row gap-2">
-                <select value={authorPicture}
-                  onChange={(e) => {
-                    setAuthorPicture(e.target.value);
-                    const a = images.authors.find((a) => a.path === e.target.value);
-                    if (a && !authorName) setAuthorName(a.name.replace(/\.\w+$/, "").replace(/_/g, " "));
-                  }}
-                  className="flex-1 px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm">
-                  <option value="">— Kein Bild —</option>
-                  {images.authors.map((img) => (
-                    <option key={img.path} value={img.path}>{img.name.replace(/\.\w+$/, "")}</option>
-                  ))}
-                </select>
-                <input ref={authorInputRef} type="file" accept="image/*" className="hidden"
-                  onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f, "author"); e.target.value = ""; }} />
-                <button type="button" onClick={() => authorInputRef.current?.click()}
-                  disabled={uploading === "author"}
-                  className="px-4 py-2.5 border border-gray-300 rounded-md hover:bg-gray-50 text-sm whitespace-nowrap disabled:opacity-50">
-                  {uploading === "author" ? "..." : "Hochladen"}
-                </button>
-              </div>
-              {authorPicture && (
-                <div className="mt-2 flex items-center gap-2">
-                  <img src={authorPicture} alt="Author preview" className="w-10 h-10 object-cover rounded-full border" />
-                  <button type="button" onClick={() => setAuthorPicture("")}
-                    className="text-xs text-red-500 hover:underline">Entfernen</button>
-                </div>
-              )}
-            </div>
+          {/* Author Name */}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Autor Name</label>
+            <input type="text" value={authorName} onChange={(e) => setAuthorName(e.target.value)}
+              className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder="Max Mustermann" />
           </div>
 
+          {/* Author Image Section */}
+          <div className="border border-gray-200 rounded-lg p-4 bg-gray-50/50">
+            <label className="block text-sm font-medium text-gray-700 mb-2">Autor Bild</label>
+            <select value={authorPicture}
+              onChange={(e) => {
+                setAuthorPicture(e.target.value);
+                const a = images.authors.find((a) => a.path === e.target.value);
+                if (a && !authorName) setAuthorName(a.name.replace(/\.\w+$/, "").replace(/_/g, " "));
+              }}
+              className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white text-sm mb-3">
+              <option value="">— Kein Bild —</option>
+              {images.authors.map((img) => (
+                <option key={img.path} value={img.path}>{img.name.replace(/\.\w+$/, "")}</option>
+              ))}
+            </select>
+            <input ref={authorInputRef} type="file" accept="image/*" className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleUpload(f, "author"); e.target.value = ""; }} />
+            <div
+              onDragOver={(e) => { e.preventDefault(); setAuthorDragOver(true); }}
+              onDragLeave={() => setAuthorDragOver(false)}
+              onDrop={(e) => onDrop(e, "author")}
+              onClick={() => authorInputRef.current?.click()}
+              className={`border-2 border-dashed rounded-md p-6 text-center cursor-pointer transition-colors ${
+                authorDragOver ? "border-blue-500 bg-blue-50" : "border-gray-300 hover:border-blue-400 hover:bg-gray-50"
+              }`}
+            >
+              {uploading === "author" ? (
+                <p className="text-sm text-gray-500">Wird hochgeladen...</p>
+              ) : (
+                <>
+                  <p className="text-sm text-gray-600">Autor Bild hochladen</p>
+                  <p className="text-xs text-gray-400 mt-1">Klicken oder Datei hierher ziehen</p>
+                </>
+              )}
+            </div>
+            {authorPicture && (
+              <div className="mt-3 flex items-center gap-2">
+                <img src={authorPicture} alt="Author preview" className="w-10 h-10 object-cover rounded-full border" />
+                <button type="button" onClick={() => setAuthorPicture("")}
+                  className="text-xs text-red-500 hover:underline">Entfernen</button>
+              </div>
+            )}
+          </div>
+
+          {/* Content */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">Inhalt (Markdown) *</label>
             <textarea value={content} onChange={(e) => setContent(e.target.value)} required rows={14}
