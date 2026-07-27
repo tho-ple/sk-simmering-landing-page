@@ -4,12 +4,13 @@ import { Vereinsabend } from "@/app/_components/vereinsabend";
 import { Kontakt } from "@/app/_components/contact";
 import { MoreStories } from "@/app/_components/more-stories";
 import { GalleryCarousel } from "@/app/_components/gallery-carousel";
-import { getRecentPosts, getCarouselGalleryImages } from "@/lib/api";
+import { getRecentPosts, getCarouselGalleryImages, getClubSettings } from "@/lib/api";
 
 export default async function Index() {
-  const [recentPosts, carouselImages] = await Promise.all([
+  const [recentPosts, carouselImages, clubSettings] = await Promise.all([
     getRecentPosts(),
-    Promise.resolve(getCarouselGalleryImages(5)),
+    getCarouselGalleryImages(5),
+    getClubSettings(),
   ]);
 
   return (
@@ -17,7 +18,10 @@ export default async function Index() {
       <Container>
         <Intro/>
         <div className="flex flex-col items-center space-y-16 py-16">
-          <Vereinsabend location="Bundesschulzentrum Geringergasse 2, 1110 Wien" />
+          <Vereinsabend
+            location={clubSettings.vereinsabend_ort}
+            day={clubSettings.vereinsabend_tag}
+          />
           <Kontakt />
           {carouselImages.length > 0 && (
             <section className="w-full max-w-4xl">

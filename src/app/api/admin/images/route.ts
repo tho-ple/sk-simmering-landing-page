@@ -1,22 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import fs from "fs";
-import path from "path";
-
-const publicDir = path.join(process.cwd(), "public");
-
-function scanImages(dir: string, prefix: string): { path: string; name: string }[] {
-  if (!fs.existsSync(dir)) return [];
-  const results: { path: string; name: string }[] = [];
-  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      results.push(...scanImages(path.join(dir, entry.name), `${prefix}/${entry.name}`));
-    } else if (/\.(jpg|jpeg|png|gif|webp|svg)$/i.test(entry.name)) {
-      results.push({ path: `${prefix}/${entry.name}`, name: entry.name });
-    }
-  }
-  return results;
-}
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
 
 async function getUser(req: NextRequest) {
   const res = NextResponse.next();
@@ -37,23 +21,55 @@ async function getUser(req: NextRequest) {
   return user;
 }
 
-export async function GET() {
-  try {
-    const covers = scanImages(path.join(publicDir, "assets", "blog"), "/assets/blog")
-      .filter((img) => !img.path.includes("/authors"));
-    const authors = scanImages(path.join(publicDir, "assets", "blog", "authors"), "/assets/blog/authors");
-    return NextResponse.json({ covers, authors });
-  } catch {
-    return NextResponse.json({ covers: [], authors: [] });
-  }
-}
-
 function sanitizeFilename(name: string): string {
   return name
     .toLowerCase()
     .replace(/[^a-z0-9._-]/g, "_")
     .replace(/_{2,}/g, "_")
     .replace(/^_|_$/g, "");
+}
+
+const BLOG_COVERS_BUCKET = "blog-covers";
+const BLOG_AUTHORS_BUCKET = "blog-authors";
+const GALLERY_BUCKET = "gallery";
+
+export async function GET() {
+  try {
+    const sb = getSupabaseAdmin();
+
+    const [coversRes, authorsRes, galleryRes] = await Promise.all([
+      sb.storage.from(BLOG_COVERS_BUCKET).list("", { limit: 1000 }),
+      sb.storage.from(BLOG_AUTHORS_BUCKET).list("", { limit: 1000 }),
+      sb.storage.from(GALLERY_BUCKET).list("gallery", { limit: 1000 }),
+    ]);
+
+    const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+
+    const covers = (coversRes.data ?? [])
+      .filter((f) => /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f.name))
+      .map((f) => ({
+        path: `${SUPABASE_URL}/storage/v1/object/public/${BLOG_COVERS_BUCKET}/${f.name}`,
+        name: f.name,
+      }));
+
+    const authors = (authorsRes.data ?? [])
+      .filter((f) => /\.(jpg|jpeg|png|gif|webp|svg)$/i.test(f.name))
+      .map((f) => ({
+        path: `${SUPABASE_URL}/storage/v1/object/public/${BLOG_AUTHORS_BUCKET}/${f.name}`,
+        name: f.name,
+      }));
+
+    const gallery = (galleryRes.data ?? [])
+      .filter((f) => /\.(jpg|jpeg|png|gif|webp)$/i.test(f.name))
+      .map((f) => ({
+        path: `${SUPABASE_URL}/storage/v1/object/public/${GALLERY_BUCKET}/gallery/${f.name}`,
+        name: f.name,
+      }));
+
+    return NextResponse.json({ covers, authors, gallery });
+  } catch {
+    return NextResponse.json({ covers: [], authors: [], gallery: [] });
+  }
 }
 
 export async function POST(request: NextRequest) {
@@ -71,7 +87,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Datei und Typ sind erforderlich." }, { status: 400 });
     }
 
-    if (!["cover", "author"].includes(type)) {
+    if (!["cover", "author", "gallery"].includes(type)) {
       return NextResponse.json({ error: "Ungültiger Typ." }, { status: 400 });
     }
 
@@ -89,19 +105,45 @@ export async function POST(request: NextRequest) {
     const baseName = sanitizeFilename(file.name.replace(/\.\w+$/, ""));
     const filename = `${baseName}.${ext}`;
 
-    const targetDir = type === "author"
-      ? path.join(publicDir, "assets", "blog", "authors")
-      : path.join(publicDir, "assets", "blog");
-
-    fs.mkdirSync(targetDir, { recursive: true });
-
-    const filePath = path.join(targetDir, filename);
+    const sb = getSupabaseAdmin();
     const buffer = Buffer.from(await file.arrayBuffer());
-    fs.writeFileSync(filePath, buffer);
 
-    const publicPath = type === "author"
-      ? `/assets/blog/authors/${filename}`
-      : `/assets/blog/${filename}`;
+    let bucket: string;
+    let storagePath: string;
+
+    if (type === "cover") {
+      bucket = BLOG_COVERS_BUCKET;
+      storagePath = filename;
+    } else if (type === "author") {
+      bucket = BLOG_AUTHORS_BUCKET;
+      storagePath = filename;
+    } else {
+      bucket = GALLERY_BUCKET;
+      storagePath = `gallery/${filename}`;
+    }
+
+    const { error: uploadError } = await sb.storage
+      .from(bucket)
+      .upload(storagePath, buffer, {
+        contentType: file.type,
+        upsert: true,
+      });
+
+    if (uploadError) throw uploadError;
+
+    // For gallery images, also insert metadata
+    if (type === "gallery") {
+      const alt = baseName.replace(/[_-]+/g, " ").trim();
+      const { error: insertError } = await sb
+        .from("gallery_images")
+        .upsert(
+          { filename, alt, storage_path: storagePath },
+          { onConflict: "filename" }
+        );
+      if (insertError) throw insertError;
+    }
+
+    const publicPath = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/${bucket}/${storagePath}`;
 
     return NextResponse.json({ path: publicPath }, { status: 201 });
   } catch {

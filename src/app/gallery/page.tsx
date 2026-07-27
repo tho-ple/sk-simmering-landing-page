@@ -8,8 +8,8 @@ export const metadata: Metadata = {
   title: "Galerie | 1. Simmeringer Schachklub",
 };
 
-export default function GalleryPage() {
-  const images = getAllGalleryImages();
+export default async function GalleryPage() {
+  const images = await getAllGalleryImages();
 
   return (
     <main>

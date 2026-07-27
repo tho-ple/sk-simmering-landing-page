@@ -1,8 +1,6 @@
 import { Post } from "@/interfaces/post";
 import { GalleryImage } from "@/interfaces/gallery-image";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import fs from "fs";
-import { join, extname, parse } from "path";
 
 interface PostRow {
   slug: string;
@@ -69,28 +67,60 @@ export async function getAllPostSlugs(): Promise<string[]> {
   return (data as { slug: string }[] | null)?.map((r) => r.slug) ?? [];
 }
 
-const galleryDirectory = join(process.cwd(), "public/assets/gallery");
-const SUPPORTED_EXTENSIONS = new Set([".jpg", ".jpeg", ".png", ".webp", ".gif"]);
+// --- Gallery ---
 
-function filenameToAlt(filename: string): string {
-  return parse(filename).name.replace(/[-_]+/g, " ").trim();
+interface GalleryRow {
+  filename: string;
+  alt: string;
+  storage_path: string;
 }
 
-export function getAllGalleryImages(): GalleryImage[] {
-  if (!fs.existsSync(galleryDirectory)) return [];
-  return fs
-    .readdirSync(galleryDirectory)
-    .filter((f) => SUPPORTED_EXTENSIONS.has(extname(f).toLowerCase()))
-    .map((filename) => ({
-      filename,
-      src: `/assets/gallery/${filename}`,
-      alt: filenameToAlt(filename),
-      mtime: fs.statSync(join(galleryDirectory, filename)).mtimeMs,
-    }))
-    .sort((a, b) => b.mtime - a.mtime)
-    .map(({ filename, src, alt }) => ({ filename, src, alt }));
+function getSupabasePublicUrl(storagePath: string): string {
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  return `${supabaseUrl}/storage/v1/object/public/gallery/${storagePath}`;
 }
 
-export function getCarouselGalleryImages(count = 5): GalleryImage[] {
-  return getAllGalleryImages().slice(0, count);
+export async function getAllGalleryImages(): Promise<GalleryImage[]> {
+  const sb = getSupabaseAdmin();
+  const { data } = await sb
+    .from("gallery_images")
+    .select("*")
+    .order("created_at", { ascending: false });
+  return (data as GalleryRow[] | null)?.map((row) => ({
+    filename: row.filename,
+    src: getSupabasePublicUrl(row.storage_path),
+    alt: row.alt,
+  })) ?? [];
+}
+
+export async function getCarouselGalleryImages(count = 5): Promise<GalleryImage[]> {
+  const all = await getAllGalleryImages();
+  return all.slice(0, count);
+}
+
+// --- Club Settings ---
+
+export interface ClubSettings {
+  vereinsabend_ort: string;
+  vereinsabend_tag: string;
+}
+
+const DEFAULT_SETTINGS: ClubSettings = {
+  vereinsabend_ort: "Bundesschulzentrum Geringergasse 2, 1110 Wien",
+  vereinsabend_tag: "Dienstag ab 17:00",
+};
+
+export async function getClubSettings(): Promise<ClubSettings> {
+  const sb = getSupabaseAdmin();
+  const { data } = await sb
+    .from("club_settings")
+    .select("key, value");
+
+  if (!data) return DEFAULT_SETTINGS;
+
+  const map = Object.fromEntries(data.map((r: { key: string; value: string }) => [r.key, r.value]));
+  return {
+    vereinsabend_ort: map.vereinsabend_ort ?? DEFAULT_SETTINGS.vereinsabend_ort,
+    vereinsabend_tag: map.vereinsabend_tag ?? DEFAULT_SETTINGS.vereinsabend_tag,
+  };
 }
