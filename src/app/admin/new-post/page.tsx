@@ -1,19 +1,51 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { remark } from "remark";
+import html from "remark-html";
+
+interface ImageFile {
+  path: string;
+  name: string;
+}
+
+interface Images {
+  covers: ImageFile[];
+  authors: ImageFile[];
+}
 
 export default function NewPostPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [images, setImages] = useState<Images>({ covers: [], authors: [] });
 
   const [title, setTitle] = useState("");
   const [coverImage, setCoverImage] = useState("");
   const [authorName, setAuthorName] = useState("");
   const [authorPicture, setAuthorPicture] = useState("");
   const [content, setContent] = useState("");
+  const [previewHtml, setPreviewHtml] = useState("");
+
+  useEffect(() => {
+    fetch("/api/admin/images")
+      .then((r) => r.json())
+      .then(setImages)
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!content.trim()) {
+      setPreviewHtml("");
+      return;
+    }
+    remark()
+      .use(html)
+      .process(content)
+      .then((result) => setPreviewHtml(result.toString()));
+  }, [content]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -28,13 +60,11 @@ export default function NewPostPage() {
       });
 
       const data = await res.json();
-
       if (!res.ok) {
         setError(data.error || "Ein Fehler ist aufgetreten.");
         setLoading(false);
         return;
       }
-
       router.push("/admin");
     } catch {
       setError("Ein Fehler ist aufgetreten.");
@@ -42,8 +72,10 @@ export default function NewPostPage() {
     }
   };
 
+  const selectedAuthor = images.authors.find((a) => a.path === authorPicture);
+
   return (
-    <div className="max-w-3xl mx-auto px-4 py-12">
+    <div className="max-w-7xl mx-auto px-4 py-12">
       <div className="mb-8">
         <Link href="/admin" className="text-blue-600 hover:underline text-sm">
           ← Zurück zur Übersicht
@@ -57,83 +89,180 @@ export default function NewPostPage() {
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Titel *
-          </label>
-          <input
-            type="text"
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            required
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Beitrags-Titel"
-          />
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Cover-Bild URL
-          </label>
-          <input
-            type="text"
-            value={coverImage}
-            onChange={(e) => setCoverImage(e.target.value)}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="/assets/blog/..."
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-4">
+      <div className="flex gap-8 items-start">
+        {/* Left: Form */}
+        <form onSubmit={handleSubmit} className="flex-1 space-y-5">
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Autor Name
+              Titel *
             </label>
             <input
               type="text"
-              value={authorName}
-              onChange={(e) => setAuthorName(e.target.value)}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
               className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="Max Mustermann"
+              placeholder="Beitrags-Titel"
             />
           </div>
+
+          {/* Cover Image Dropdown */}
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-1">
-              Autor Bild URL
+              Cover-Bild
             </label>
-            <input
-              type="text"
-              value={authorPicture}
-              onChange={(e) => setAuthorPicture(e.target.value)}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-              placeholder="/assets/blog/authors/..."
+            <select
+              value={coverImage}
+              onChange={(e) => setCoverImage(e.target.value)}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+            >
+              <option value="">— Kein Cover-Bild —</option>
+              {images.covers.map((img) => (
+                <option key={img.path} value={img.path}>
+                  {img.name} ({img.path.replace("/assets/blog/", "")})
+                </option>
+              ))}
+            </select>
+            {coverImage && (
+              <div className="mt-2">
+                <img
+                  src={coverImage}
+                  alt="Cover preview"
+                  className="w-full h-40 object-cover rounded-md border"
+                />
+              </div>
+            )}
+          </div>
+
+          {/* Author */}
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Autor Name
+              </label>
+              <input
+                type="text"
+                value={authorName}
+                onChange={(e) => setAuthorName(e.target.value)}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder="Max Mustermann"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
+                Autor Bild
+              </label>
+              <select
+                value={authorPicture}
+                onChange={(e) => {
+                  setAuthorPicture(e.target.value);
+                  const author = images.authors.find((a) => a.path === e.target.value);
+                  if (author && !authorName) {
+                    setAuthorName(author.name.replace(/\.\w+$/, "").replace(/_/g, " "));
+                  }
+                }}
+                className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+              >
+                <option value="">— Kein Bild —</option>
+                {images.authors.map((img) => (
+                  <option key={img.path} value={img.path}>
+                    {img.name.replace(/\.\w+$/, "")}
+                  </option>
+                ))}
+              </select>
+              {authorPicture && (
+                <div className="mt-2">
+                  <img
+                    src={authorPicture}
+                    alt="Author preview"
+                    className="w-12 h-12 object-cover rounded-full border"
+                  />
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">
+              Inhalt (Markdown) *
+            </label>
+            <textarea
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              required
+              rows={18}
+              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
+              placeholder="Schreiben Sie hier Ihren Beitrag in Markdown..."
             />
           </div>
-        </div>
 
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">
-            Inhalt (Markdown) *
-          </label>
-          <textarea
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            required
-            rows={16}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono text-sm"
-            placeholder="Schreiben Sie hier Ihren Beitrag in Markdown..."
-          />
-        </div>
+          <button
+            type="submit"
+            disabled={loading || !title || !content}
+            className="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 disabled:bg-gray-400 transition-colors font-medium"
+          >
+            {loading ? "Wird erstellt..." : "Beitrag erstellen"}
+          </button>
+        </form>
 
-        <button
-          type="submit"
-          disabled={loading || !title || !content}
-          className="w-full bg-blue-600 text-white py-3 px-4 rounded-md hover:bg-blue-700 disabled:bg-gray-400 transition-colors font-medium"
-        >
-          {loading ? "Wird erstellt..." : "Beitrag erstellen"}
-        </button>
-      </form>
+        {/* Right: Live Preview */}
+        <div className="w-[420px] shrink-0 sticky top-8">
+          <div className="border border-gray-200 rounded-lg overflow-hidden bg-white shadow-sm">
+            <div className="bg-gray-50 px-4 py-2 border-b text-xs font-medium text-gray-500 uppercase tracking-wide">
+              Vorschau
+            </div>
+
+            {coverImage ? (
+              <img
+                src={coverImage}
+                alt="Cover"
+                className="w-full h-48 object-cover"
+              />
+            ) : (
+              <div className="w-full h-48 bg-gray-100 flex items-center justify-center text-gray-400 text-sm">
+                Kein Cover-Bild
+              </div>
+            )}
+
+            <div className="p-5">
+              <h2 className="text-xl font-bold text-gray-900 mb-3">
+                {title || "Beitrags-Titel"}
+              </h2>
+
+              {/* Author line */}
+              <div className="flex items-center gap-2 mb-4 text-sm text-gray-500">
+                {selectedAuthor ? (
+                  <img
+                    src={selectedAuthor.path}
+                    alt={selectedAuthor.name}
+                    className="w-6 h-6 rounded-full object-cover"
+                  />
+                ) : authorPicture ? (
+                  <img
+                    src={authorPicture}
+                    alt="Author"
+                    className="w-6 h-6 rounded-full object-cover"
+                  />
+                ) : null}
+                <span>{authorName || "Autor"}</span>
+                <span>·</span>
+                <span>{new Date().toLocaleDateString("de-AT")}</span>
+              </div>
+
+              {previewHtml ? (
+                <div
+                  className="prose prose-sm max-w-none text-gray-700"
+                  dangerouslySetInnerHTML={{ __html: previewHtml }}
+                />
+              ) : (
+                <p className="text-gray-400 italic text-sm">
+                  Inhalt wird hier angezeigt...
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
