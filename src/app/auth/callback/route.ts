@@ -9,9 +9,8 @@ export async function GET(req: NextRequest) {
 
   const errorUrl = `${origin}/admin/login?error=auth_failed`;
 
-  if (code) {
-    const res = NextResponse.redirect(`${origin}/admin`);
-    const supabase = createServerClient(
+  function createSupabase(res: NextResponse) {
+    return createServerClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
       {
@@ -19,11 +18,22 @@ export async function GET(req: NextRequest) {
           getAll: () => req.cookies.getAll(),
           setAll: (cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) =>
             cookiesToSet.forEach(({ name, value, options }) =>
-              res.cookies.set(name, value, options as Parameters<typeof res.cookies.set>[2])
+              res.cookies.set(name, value, {
+                path: "/",
+                httpOnly: true,
+                sameSite: "lax",
+                secure: process.env.NODE_ENV === "production",
+                ...options,
+              } as Parameters<typeof res.cookies.set>[2])
             ),
         },
       }
     );
+  }
+
+  if (code) {
+    const res = NextResponse.redirect(`${origin}/admin`);
+    const supabase = createSupabase(res);
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return res;
     console.error("[auth/callback] exchangeCodeForSession error:", error.message);
@@ -32,19 +42,7 @@ export async function GET(req: NextRequest) {
 
   if (tokenHash && type) {
     const res = NextResponse.redirect(`${origin}/admin`);
-    const supabase = createServerClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-      {
-        cookies: {
-          getAll: () => req.cookies.getAll(),
-          setAll: (cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) =>
-            cookiesToSet.forEach(({ name, value, options }) =>
-              res.cookies.set(name, value, options as Parameters<typeof res.cookies.set>[2])
-            ),
-        },
-      }
-    );
+    const supabase = createSupabase(res);
     const { error } = await supabase.auth.verifyOtp({
       token_hash: tokenHash,
       type: type as "email",

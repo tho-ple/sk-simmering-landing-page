@@ -3,11 +3,16 @@
 import { useState, useEffect } from "react";
 import { createBrowserClient } from "@supabase/ssr";
 
+let _supabase: ReturnType<typeof createBrowserClient> | null = null;
+
 function getSupabase() {
-  return createBrowserClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-  );
+  if (!_supabase) {
+    _supabase = createBrowserClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+  }
+  return _supabase;
 }
 
 export default function LoginPage() {

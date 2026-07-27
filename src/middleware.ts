@@ -1,42 +1,55 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PROTECTED_PAGES = ["/admin"];
-
 const ALLOWED_EMAILS = (process.env.ADMIN_EMAILS ?? "")
   .split(",")
   .map((e) => e.trim().toLowerCase())
   .filter(Boolean);
 
-export async function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+function cookieOptions(name: string) {
+  return {
+    name,
+    httpOnly: true,
+    path: "/",
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+  };
+}
 
-  const isProtectedPage =
-    PROTECTED_PAGES.some((p) => pathname.startsWith(p)) &&
-    !pathname.startsWith("/admin/login") &&
-    !pathname.startsWith("/auth/callback");
-
-  const isProtectedAPI =
-    pathname === "/api/admin/posts" && req.method !== "GET";
-
-  if (!isProtectedPage && !isProtectedAPI) {
-    return NextResponse.next();
-  }
-
-  const res = NextResponse.next();
-  const supabase = createServerClient(
+function createSupabaseClient(req: NextRequest, res: NextResponse) {
+  return createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
         getAll: () => req.cookies.getAll(),
         setAll: (cookiesToSet: { name: string; value: string; options?: Record<string, unknown> }[]) =>
-          cookiesToSet.forEach(({ name, value, options }) =>
-            res.cookies.set(name, value, options as Parameters<typeof res.cookies.set>[2])
+          cookiesToSet.forEach(({ name, value }) =>
+            res.cookies.set(name, value, cookieOptions(name))
           ),
       },
     }
   );
+}
+
+export async function middleware(req: NextRequest) {
+  const { pathname } = req.nextUrl;
+
+  const isProtectedPage =
+    pathname.startsWith("/admin") &&
+    !pathname.startsWith("/admin/login") &&
+    !pathname.startsWith("/auth/callback");
+
+  const isProtectedAPI =
+    pathname.startsWith("/api/admin/") &&
+    req.method !== "GET";
+
+  if (!isProtectedPage && !isProtectedAPI) {
+    return NextResponse.next();
+  }
+
+  const res = NextResponse.next();
+  const supabase = createSupabaseClient(req, res);
 
   const {
     data: { user },
@@ -66,5 +79,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*", "/api/admin/posts"],
+  matcher: ["/admin/:path*", "/api/admin/:path*"],
 };
