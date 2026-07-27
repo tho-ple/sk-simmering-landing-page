@@ -67,6 +67,29 @@ export async function GET() {
   }
 }
 
+export async function DELETE(request: NextRequest) {
+  const { user } = await getUser(request);
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const { searchParams } = new URL(request.url);
+  const slug = searchParams.get("slug");
+
+  if (!slug) {
+    return NextResponse.json({ error: "Slug ist erforderlich." }, { status: 400 });
+  }
+
+  const filePath = path.join(postsDirectory, `${slug}.md`);
+
+  if (!fs.existsSync(filePath)) {
+    return NextResponse.json({ error: "Beitrag nicht gefunden." }, { status: 404 });
+  }
+
+  fs.unlinkSync(filePath);
+  return NextResponse.json({ ok: true });
+}
+
 export async function POST(request: NextRequest) {
   const { user } = await getUser(request);
   if (!user) {

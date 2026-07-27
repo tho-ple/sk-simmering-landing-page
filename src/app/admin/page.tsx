@@ -13,6 +13,8 @@ interface Post {
 export default function AdminPage() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deleteTarget, setDeleteTarget] = useState<Post | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const loadPosts = useCallback(async () => {
     setLoading(true);
@@ -30,6 +32,17 @@ export default function AdminPage() {
   const handleLogout = async () => {
     await fetch("/api/auth/signout", { method: "POST" });
     window.location.href = "/admin/login";
+  };
+
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    const res = await fetch(`/api/admin/posts?slug=${encodeURIComponent(deleteTarget.slug)}`, { method: "DELETE" });
+    if (res.ok) {
+      setPosts((prev) => prev.filter((p) => p.slug !== deleteTarget.slug));
+    }
+    setDeleteTarget(null);
+    setDeleting(false);
   };
 
   return (
@@ -89,6 +102,7 @@ export default function AdminPage() {
                   <th className="text-left px-6 py-3 text-sm font-medium text-gray-500">
                     Slug
                   </th>
+                  <th className="w-20"></th>
                 </tr>
               </thead>
               <tbody className="divide-y">
@@ -106,6 +120,14 @@ export default function AdminPage() {
                     <td className="px-6 py-4 text-sm text-gray-500 font-mono">
                       {post.slug}
                     </td>
+                    <td className="px-6 py-4 text-right">
+                      <button
+                        onClick={() => setDeleteTarget(post)}
+                        className="text-sm text-red-600 hover:text-red-800 hover:underline"
+                      >
+                        Löschen
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -116,16 +138,56 @@ export default function AdminPage() {
           <div className="md:hidden space-y-3">
             {posts.map((post) => (
               <div key={post.slug} className="bg-white shadow rounded-lg p-4">
-                <h3 className="font-medium text-gray-900">{post.title}</h3>
-                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500">
-                  {post.author?.name && <span>{post.author.name}</span>}
-                  <span>{new Date(post.date).toLocaleDateString("de-AT")}</span>
-                  <span className="font-mono text-xs">{post.slug}</span>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <h3 className="font-medium text-gray-900 truncate">{post.title}</h3>
+                    <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500">
+                      {post.author?.name && <span>{post.author.name}</span>}
+                      <span>{new Date(post.date).toLocaleDateString("de-AT")}</span>
+                      <span className="font-mono text-xs">{post.slug}</span>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setDeleteTarget(post)}
+                    className="shrink-0 text-sm text-red-600 hover:text-red-800 px-2 py-1"
+                  >
+                    Löschen
+                  </button>
                 </div>
               </div>
             ))}
           </div>
         </>
+      )}
+
+      {/* Delete confirmation modal */}
+      {deleteTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+          <div className="absolute inset-0 bg-black/40" onClick={() => !deleting && setDeleteTarget(null)} />
+          <div className="relative bg-white rounded-lg shadow-xl max-w-md w-full p-6">
+            <h2 className="text-lg font-bold text-gray-900 mb-2">Beitrag löschen?</h2>
+            <p className="text-sm text-gray-600 mb-1">
+              Möchten Sie den Beitrag <span className="font-medium">&bdquo;{deleteTarget.title}&rdquo;</span> wirklich löschen?
+            </p>
+            <p className="text-xs text-gray-400 mb-6">Diese Aktion kann nicht rückgängig gemacht werden.</p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+                className="px-4 py-2 text-sm border border-gray-300 rounded-md hover:bg-gray-50 disabled:opacity-50"
+              >
+                Abbrechen
+              </button>
+              <button
+                onClick={handleDelete}
+                disabled={deleting}
+                className="px-4 py-2 text-sm bg-red-600 text-white rounded-md hover:bg-red-700 disabled:opacity-50"
+              >
+                {deleting ? "Wird gelöscht..." : "Löschen"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );
