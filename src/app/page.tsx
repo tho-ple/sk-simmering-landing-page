@@ -15,7 +15,7 @@ export default function Index() {
       <Container>
         <Intro/>
         <div className="flex flex-col items-center space-y-16 py-16">
-          <Vereinsabend />
+          <Vereinsabend location="Bundesschulzentrum Geringergasse 2, 1110 Wien" />
           <Kontakt />
           {carouselImages.length > 0 && (
             <section className="w-full max-w-4xl">
