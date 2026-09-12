@@ -5,14 +5,19 @@ type Props = {
     adresse: string;
     plzOrt: string;
     land: string;
-    telefon?: string;
     email: string;
+    kontaktName?: string;
+    kontaktEmail?: string;
+    kontaktMobil?: string;
     erlaubnisText?: boolean;
     haftungsausschlussLinks?: boolean;
     ihreRechteText?: boolean;
 };
 
-export function Impressum({ firma, adresse, plzOrt, land, telefon, email, erlaubnisText, haftungsausschlussLinks, ihreRechteText }: Props) {
+export function Impressum({ firma, adresse, plzOrt, land, email, kontaktName, kontaktEmail, kontaktMobil, erlaubnisText, haftungsausschlussLinks, ihreRechteText }: Props) {
+    const hasKontakt = !!(kontaktName || kontaktEmail || kontaktMobil);
+    const displayEmail = hasKontakt && kontaktEmail ? kontaktEmail : email;
+
     return (
         <div className="container mx-auto py-8">
             <h1 className="text-2xl font-bold mb-4">Impressum</h1>
@@ -20,16 +25,25 @@ export function Impressum({ firma, adresse, plzOrt, land, telefon, email, erlaub
 
             <h2 className="text-xl font-semibold mt-6 mb-2">{firma}</h2>
             <p className="text-base text-gray-700 mb-1">{adresse}</p>
-            <p className="text-base text-gray-700 mb-1">{plzOrt}</p>
-            <p className="text-base text-gray-700 mb-2">{land}</p>
-            {telefon && <p className="text-base text-gray-700 mb-1">Tel: {telefon}</p>}
-            <p className="text-base text-gray-700 mb-4">E-Mail: {email}</p>
+            {plzOrt && <p className="text-base text-gray-700 mb-1">{plzOrt}</p>}
+            {land && <p className="text-base text-gray-700 mb-2">{land}</p>}
+            {!plzOrt && !land && <div className="mb-2" />}
+            <p className="text-base text-gray-700 mb-4">E-Mail: <a href={`mailto:${displayEmail}`} className="text-blue-500 hover:underline">{displayEmail}</a></p>
+
+            {hasKontakt && (
+                <div className="mt-4 p-4 bg-gray-50 border border-gray-200 rounded-md">
+                    <h3 className="text-lg font-semibold mb-2">Kontaktperson</h3>
+                    {kontaktName && <p className="text-base text-gray-700 mb-1">{kontaktName}</p>}
+                    {kontaktEmail && <p className="text-base text-gray-700 mb-1">E-Mail: <a href={`mailto:${kontaktEmail}`} className="text-blue-500 hover:underline">{kontaktEmail}</a></p>}
+                    {kontaktMobil && <p className="text-base text-gray-700 mb-1">Mobil: <a href={`tel:${kontaktMobil.replace(/\s/g, '')}`} className="text-blue-500 hover:underline">{kontaktMobil}</a></p>}
+                </div>
+            )}
 
             {erlaubnisText && (
                 <div className="mt-6">
                     <h3 className="text-lg font-semibold mb-2">Erlaubnis für unaufgeforderte Zusendungen</h3>
                     <p className="text-base text-gray-800 mb-4">
-                        Sie haben die temporäre Erlaubnis uns unaufgeforderte Zusendung in Form von Werbung Ihrer Produkte, Kooperationsanfragen oder Partnerschaftsanfragen zuzusenden. Dafür wurde ein eigenes E-Mail Postfach eingerichtet, welches Sie unter <a href="mailto:glattesmail@gmail.com" className="text-blue-500 hover:underline">glattesmail@gmail.com</a> erreichen können. Mit diesem Postfach ist eine temporäre Einwilligung des Empfängers zur Zusendung von Informationsmaterial bis auf Widerruf gestattet. Ein etwaiger Widerruf hat zur Folge, dass keine weiteren Zusendungen oder Kontaktaufnahmen ab dem Zeitpunkt der Bekanntgabe erfolgen dürfen.
+                        Sie haben die temporäre Erlaubnis uns unaufgeforderte Zusendung in Form von Werbung Ihrer Produkte, Kooperationsanfragen oder Partnerschaftsanfragen zuzusenden. Dafür wurde ein eigenes E-Mail Postfach eingerichtet, welches Sie unter <a href={`mailto:${displayEmail}`} className="text-blue-500 hover:underline">{displayEmail}</a> erreichen können. Mit diesem Postfach ist eine temporäre Einwilligung des Empfängers zur Zusendung von Informationsmaterial bis auf Widerruf gestattet. Ein etwaiger Widerruf hat zur Folge, dass keine weiteren Zusendungen oder Kontaktaufnahmen ab dem Zeitpunkt der Bekanntgabe erfolgen dürfen.
                     </p>
                 </div>
             )}

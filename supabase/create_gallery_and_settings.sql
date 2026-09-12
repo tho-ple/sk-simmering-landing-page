@@ -40,7 +40,20 @@ CREATE POLICY "Authenticated users can manage club settings"
 -- Seed default club settings
 INSERT INTO club_settings (key, value) VALUES
   ('vereinsabend_ort', 'Bundesschulzentrum Geringergasse 2, 1110 Wien'),
-  ('vereinsabend_tag', 'Dienstag ab 17:00')
+  ('vereinsabend_tag', 'Dienstag ab 17:00'),
+  ('impressum_name', '1. Simmeringer Schachklub'),
+  ('impressum_adresse', 'Grillgasse 14A'),
+  ('impressum_plz_ort', '1110 Wien'),
+  ('impressum_land', 'Österreich'),
+  ('impressum_email', 'glattesmail@gmail.com'),
+  ('impressum_ort_abweichend', 'false'),
+  ('impressum_kontakt_abweichend', 'false'),
+  ('kontakt_name', ''),
+  ('kontakt_email', ''),
+  ('kontakt_mobil', ''),
+  ('impressum_kontakt_name', ''),
+  ('impressum_kontakt_email', ''),
+  ('impressum_kontakt_mobil', '')
 ON CONFLICT (key) DO NOTHING;
 
 -- Storage bucket for gallery images

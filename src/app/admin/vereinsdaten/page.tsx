@@ -2,12 +2,66 @@
 
 import { useState, useEffect } from "react";
 
+type ValidationErrors = Record<string, string>;
+
+function validate(settings: Record<string, string>): ValidationErrors {
+  const errors: ValidationErrors = {};
+  const requiredFields = ["impressum_name", "impressum_email"];
+
+  if (settings.impressum_ort_abweichend === "true") {
+    requiredFields.push("impressum_adresse", "impressum_plz_ort", "impressum_land");
+  }
+
+  for (const key of requiredFields) {
+    if (!settings[key]?.trim()) {
+      errors[key] = "Pflichtfeld";
+    }
+  }
+
+  if (settings.impressum_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.impressum_email)) {
+    errors.impressum_email = "Ungültige E-Mail-Adresse";
+  }
+
+  const hasKontakt = !!(settings.kontakt_name?.trim() || settings.kontakt_email?.trim() || settings.kontakt_mobil?.trim());
+
+  if (hasKontakt) {
+    if (!settings.kontakt_name?.trim()) {
+      errors.kontakt_name = "Name ist erforderlich";
+    }
+    if (!settings.kontakt_email?.trim()) {
+      errors.kontakt_email = "E-Mail ist erforderlich";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.kontakt_email)) {
+      errors.kontakt_email = "Ungültige E-Mail-Adresse";
+    }
+    if (settings.kontakt_mobil?.trim() && !/^[+\d\s\-()]+$/.test(settings.kontakt_mobil)) {
+      errors.kontakt_mobil = "Ungültige Telefonnummer";
+    }
+  }
+
+  if (settings.impressum_kontakt_abweichend === "true") {
+    if (!settings.impressum_kontakt_name?.trim()) {
+      errors.impressum_kontakt_name = "Name ist erforderlich";
+    }
+    if (!settings.impressum_kontakt_email?.trim()) {
+      errors.impressum_kontakt_email = "E-Mail ist erforderlich";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.impressum_kontakt_email)) {
+      errors.impressum_kontakt_email = "Ungültige E-Mail-Adresse";
+    }
+    if (settings.impressum_kontakt_mobil?.trim() && !/^[+\d\s\-()]+$/.test(settings.impressum_kontakt_mobil)) {
+      errors.impressum_kontakt_mobil = "Ungültige Telefonnummer";
+    }
+  }
+
+  return errors;
+}
+
 export default function VereinsdatenPage() {
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState<ValidationErrors>({});
 
   useEffect(() => {
     fetch("/api/admin/settings")
@@ -18,6 +72,10 @@ export default function VereinsdatenPage() {
   }, []);
 
   const handleSave = async () => {
+    const validationErrors = validate(settings);
+    setErrors(validationErrors);
+    if (Object.keys(validationErrors).length > 0) return;
+
     setSaving(true);
     setError("");
     setSaved(false);
@@ -42,34 +100,198 @@ export default function VereinsdatenPage() {
   const update = (key: string, value: string) => {
     setSettings((prev) => ({ ...prev, [key]: value }));
     setSaved(false);
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
   };
 
   if (loading) {
     return <p className="text-gray-500">Lade Einstellungen...</p>;
   }
 
-  const fields = [
-    { key: "vereinsabend_ort", label: "Spielstätte für Training", placeholder: "z.B. Bundesschulzentrum Geringergasse 2, 1110 Wien" },
-    { key: "vereinsabend_tag", label: "Vereinsabend", placeholder: "z.B. Dienstag ab 17:00" },
-  ];
+  const ortAbweichend = settings.impressum_ort_abweichend === "true";
+  const kontaktAbweichend = settings.impressum_kontakt_abweichend === "true";
 
   return (
     <div className="max-w-2xl">
-      <p className="text-gray-600 mb-6">Vereins- und Trainingdaten bearbeiten. Diese Daten werden auf der Startseite angezeigt.</p>
-
-      <div className="space-y-5">
-        {fields.map((field) => (
-          <div key={field.key}>
-            <label className="block text-sm font-medium text-gray-700 mb-1">{field.label}</label>
+      <div className="mb-8">
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">Vereins- und Trainingsdaten</h2>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Spielstätte (z.B. Schulname, Straße, PLZ, Ort)</label>
             <input
               type="text"
-              value={settings[field.key] ?? ""}
-              onChange={(e) => update(field.key, e.target.value)}
-              placeholder={field.placeholder}
+              value={settings.vereinsabend_ort ?? ""}
+              onChange={(e) => update("vereinsabend_ort", e.target.value)}
               className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
-        ))}
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Vereinsabend (z.B. Dienstag ab 17:00)</label>
+            <input
+              type="text"
+              value={settings.vereinsabend_tag ?? ""}
+              onChange={(e) => update("vereinsabend_tag", e.target.value)}
+              className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-8">
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">Impressum</h2>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Vereinsname (z.B. 1. Simmeringer Schachklub)</label>
+            <input
+              type="text"
+              value={settings.impressum_name ?? ""}
+              onChange={(e) => update("impressum_name", e.target.value)}
+              className={`w-full px-3 py-2.5 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.impressum_name ? "border-red-500" : "border-gray-300"}`}
+            />
+            {errors.impressum_name && <p className="mt-1 text-sm text-red-600">{errors.impressum_name}</p>}
+          </div>
+
+          <div>
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1">
+              <input
+                type="checkbox"
+                checked={ortAbweichend}
+                onChange={(e) => update("impressum_ort_abweichend", e.target.checked ? "true" : "false")}
+                className="rounded border-gray-300"
+              />
+              Adresse im Impressum abweichend von Spielstätte
+            </label>
+          </div>
+
+          {ortAbweichend && (
+            <>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Adresse (z.B. Grillgasse 14A)</label>
+                <input
+                  type="text"
+                  value={settings.impressum_adresse ?? ""}
+                  onChange={(e) => update("impressum_adresse", e.target.value)}
+                  className={`w-full px-3 py-2.5 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.impressum_adresse ? "border-red-500" : "border-gray-300"}`}
+                />
+                {errors.impressum_adresse && <p className="mt-1 text-sm text-red-600">{errors.impressum_adresse}</p>}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">PLZ und Ort (z.B. 1110 Wien)</label>
+                <input
+                  type="text"
+                  value={settings.impressum_plz_ort ?? ""}
+                  onChange={(e) => update("impressum_plz_ort", e.target.value)}
+                  className={`w-full px-3 py-2.5 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.impressum_plz_ort ? "border-red-500" : "border-gray-300"}`}
+                />
+                {errors.impressum_plz_ort && <p className="mt-1 text-sm text-red-600">{errors.impressum_plz_ort}</p>}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Land (z.B. Österreich)</label>
+                <input
+                  type="text"
+                  value={settings.impressum_land ?? ""}
+                  onChange={(e) => update("impressum_land", e.target.value)}
+                  className={`w-full px-3 py-2.5 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.impressum_land ? "border-red-500" : "border-gray-300"}`}
+                />
+                {errors.impressum_land && <p className="mt-1 text-sm text-red-600">{errors.impressum_land}</p>}
+              </div>
+            </>
+          )}
+
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">E-Mail (z.B. verein@beispiel.at)</label>
+            <input
+              type="text"
+              value={settings.impressum_email ?? ""}
+              onChange={(e) => update("impressum_email", e.target.value)}
+              className={`w-full px-3 py-2.5 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.impressum_email ? "border-red-500" : "border-gray-300"}`}
+            />
+            {errors.impressum_email && <p className="mt-1 text-sm text-red-600">{errors.impressum_email}</p>}
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-8">
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">Kontaktperson</h2>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Name (z.B. Max Mustermann)</label>
+            <input
+              type="text"
+              value={settings.kontakt_name ?? ""}
+              onChange={(e) => update("kontakt_name", e.target.value)}
+              className={`w-full px-3 py-2.5 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.kontakt_name ? "border-red-500" : "border-gray-300"}`}
+            />
+            {errors.kontakt_name && <p className="mt-1 text-sm text-red-600">{errors.kontakt_name}</p>}
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">E-Mail (z.B. name@beispiel.at)</label>
+            <input
+              type="text"
+              value={settings.kontakt_email ?? ""}
+              onChange={(e) => update("kontakt_email", e.target.value)}
+              className={`w-full px-3 py-2.5 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.kontakt_email ? "border-red-500" : "border-gray-300"}`}
+            />
+            {errors.kontakt_email && <p className="mt-1 text-sm text-red-600">{errors.kontakt_email}</p>}
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Mobil (z.B. +43 660 1234567)</label>
+            <input
+              type="text"
+              value={settings.kontakt_mobil ?? ""}
+              onChange={(e) => update("kontakt_mobil", e.target.value)}
+              className={`w-full px-3 py-2.5 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 ${errors.kontakt_mobil ? "border-red-500" : "border-gray-300"}`}
+            />
+            {errors.kontakt_mobil && <p className="mt-1 text-sm text-red-600">{errors.kontakt_mobil}</p>}
+          </div>
+
+          <div>
+            <label className="flex items-center gap-2 text-sm font-medium text-gray-700 mb-1">
+              <input
+                type="checkbox"
+                checked={kontaktAbweichend}
+                onChange={(e) => update("impressum_kontakt_abweichend", e.target.checked ? "true" : "false")}
+                className="rounded border-gray-300"
+              />
+              Kontaktperson im Impressum abweichend
+            </label>
+          </div>
+
+          {kontaktAbweichend && (
+            <>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Name Impressum (z.B. Anna Beispiel)</label>
+                <input
+                  type="text"
+                  value={settings.impressum_kontakt_name ?? ""}
+                  onChange={(e) => update("impressum_kontakt_name", e.target.value)}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">E-Mail Impressum (z.B. name@beispiel.at)</label>
+                <input
+                  type="text"
+                  value={settings.impressum_kontakt_email ?? ""}
+                  onChange={(e) => update("impressum_kontakt_email", e.target.value)}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Mobil Impressum (z.B. +43 660 1234567)</label>
+                <input
+                  type="text"
+                  value={settings.impressum_kontakt_mobil ?? ""}
+                  onChange={(e) => update("impressum_kontakt_mobil", e.target.value)}
+                  className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       {error && (

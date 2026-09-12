@@ -103,11 +103,37 @@ export async function getCarouselGalleryImages(count = 5): Promise<GalleryImage[
 export interface ClubSettings {
   vereinsabend_ort: string;
   vereinsabend_tag: string;
+  impressum_name: string;
+  impressum_adresse: string;
+  impressum_plz_ort: string;
+  impressum_land: string;
+  impressum_email: string;
+  impressum_ort_abweichend: string;
+  impressum_kontakt_abweichend: string;
+  kontakt_name: string;
+  kontakt_email: string;
+  kontakt_mobil: string;
+  impressum_kontakt_name: string;
+  impressum_kontakt_email: string;
+  impressum_kontakt_mobil: string;
 }
 
 const DEFAULT_SETTINGS: ClubSettings = {
   vereinsabend_ort: "Bundesschulzentrum Geringergasse 2, 1110 Wien",
   vereinsabend_tag: "Dienstag ab 17:00",
+  impressum_name: "1. Simmeringer Schachklub",
+  impressum_adresse: "Grillgasse 14A",
+  impressum_plz_ort: "1110 Wien",
+  impressum_land: "Österreich",
+  impressum_email: "glattesmail@gmail.com",
+  impressum_ort_abweichend: "false",
+  impressum_kontakt_abweichend: "false",
+  kontakt_name: "",
+  kontakt_email: "",
+  kontakt_mobil: "",
+  impressum_kontakt_name: "",
+  impressum_kontakt_email: "",
+  impressum_kontakt_mobil: "",
 };
 
 export async function getClubSettings(): Promise<ClubSettings> {
@@ -122,5 +148,18 @@ export async function getClubSettings(): Promise<ClubSettings> {
   return {
     vereinsabend_ort: map.vereinsabend_ort ?? DEFAULT_SETTINGS.vereinsabend_ort,
     vereinsabend_tag: map.vereinsabend_tag ?? DEFAULT_SETTINGS.vereinsabend_tag,
+    impressum_name: map.impressum_name ?? DEFAULT_SETTINGS.impressum_name,
+    impressum_adresse: map.impressum_adresse ?? DEFAULT_SETTINGS.impressum_adresse,
+    impressum_plz_ort: map.impressum_plz_ort ?? DEFAULT_SETTINGS.impressum_plz_ort,
+    impressum_land: map.impressum_land ?? DEFAULT_SETTINGS.impressum_land,
+    impressum_email: map.impressum_email ?? DEFAULT_SETTINGS.impressum_email,
+    impressum_ort_abweichend: map.impressum_ort_abweichend ?? DEFAULT_SETTINGS.impressum_ort_abweichend,
+    impressum_kontakt_abweichend: map.impressum_kontakt_abweichend ?? DEFAULT_SETTINGS.impressum_kontakt_abweichend,
+    kontakt_name: map.kontakt_name ?? DEFAULT_SETTINGS.kontakt_name,
+    kontakt_email: map.kontakt_email ?? DEFAULT_SETTINGS.kontakt_email,
+    kontakt_mobil: map.kontakt_mobil ?? DEFAULT_SETTINGS.kontakt_mobil,
+    impressum_kontakt_name: map.impressum_kontakt_name ?? DEFAULT_SETTINGS.impressum_kontakt_name,
+    impressum_kontakt_email: map.impressum_kontakt_email ?? DEFAULT_SETTINGS.impressum_kontakt_email,
+    impressum_kontakt_mobil: map.impressum_kontakt_mobil ?? DEFAULT_SETTINGS.impressum_kontakt_mobil,
   };
 }

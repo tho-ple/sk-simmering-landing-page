@@ -28,7 +28,11 @@ export default async function Index() {
             />
           </div>
           <div id="kontakt" className="w-full">
-            <Kontakt />
+            <Kontakt
+              name={clubSettings.kontakt_name}
+              email={clubSettings.kontakt_email}
+              mobil={clubSettings.kontakt_mobil}
+            />
           </div>
           {showGalerie && (
             <section id="galerie" className="w-full max-w-4xl">
