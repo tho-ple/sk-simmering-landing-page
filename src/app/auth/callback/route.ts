@@ -20,7 +20,6 @@ export async function GET(req: NextRequest) {
             cookiesToSet.forEach(({ name, value, options }) =>
               res.cookies.set(name, value, {
                 path: "/",
-                httpOnly: true,
                 sameSite: "lax",
                 secure: process.env.NODE_ENV === "production",
                 ...options,

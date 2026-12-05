@@ -1,0 +1,107 @@
+<!--
+  Supabase → Authentication → Email Templates → Magic Link
+  Subject:  Ihr Anmeldecode: {{ .Token }}
+  Body:     paste this whole file.
+  No images (external images did not load) and no {{ .ConfirmationURL }}:
+  login works with the code only (see src/app/login/page.tsx).
+-->
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Ihr Anmeldecode</title>
+</head>
+<body style="margin:0;padding:0;background-color:#f3f1ec;">
+
+  <!-- Inbox preview text (hidden in the mail itself) -->
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:#f3f1ec;">
+    Ihr Code für den Admin-Bereich: {{ .Token }} – gültig für 1 Stunde.
+  </div>
+
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f3f1ec;">
+    <tr>
+      <td align="center" style="padding:28px 12px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:480px;background-color:#ffffff;border-radius:12px;overflow:hidden;font-family:Arial,Helvetica,sans-serif;">
+
+          <!-- Chessboard strip -->
+          <tr>
+            <td style="padding:0;font-size:0;line-height:0;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td height="10" style="background-color:#0b2a4a;"></td><td height="10" style="background-color:#f39a2e;"></td>
+                  <td height="10" style="background-color:#0b2a4a;"></td><td height="10" style="background-color:#f39a2e;"></td>
+                  <td height="10" style="background-color:#0b2a4a;"></td><td height="10" style="background-color:#f39a2e;"></td>
+                  <td height="10" style="background-color:#0b2a4a;"></td><td height="10" style="background-color:#f39a2e;"></td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Header -->
+          <tr>
+            <td style="background-color:#0b2a4a;padding:24px 28px;">
+              <p style="margin:0;color:#ffffff;font-size:20px;font-weight:bold;">1. Simmeringer Schachklub</p>
+              <p style="margin:4px 0 0;color:#f39a2e;font-size:12px;font-weight:bold;text-transform:uppercase;letter-spacing:2px;">Admin-Bereich · Anmeldung</p>
+            </td>
+          </tr>
+
+          <!-- Intro -->
+          <tr>
+            <td style="padding:28px 28px 0;color:#1f2937;font-size:16px;line-height:1.55;">
+              <p style="margin:0 0 10px;">Hallo,</p>
+              <p style="margin:0;">hier ist Ihr Code für die Anmeldung. Tippen Sie ihn auf der Anmeldeseite in das Feld <strong>„Code aus der E-Mail“</strong> ein.</p>
+            </td>
+          </tr>
+
+          <!-- Code -->
+          <tr>
+            <td align="center" style="padding:24px 28px;">
+              <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                <tr>
+                  <td align="center" style="background-color:#fff6ea;border:2px solid #f39a2e;border-radius:10px;padding:18px 30px;">
+                    <span style="font-family:'Courier New',Courier,monospace;font-size:38px;font-weight:bold;letter-spacing:8px;color:#0b2a4a;">{{ .Token }}</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Hints -->
+          <tr>
+            <td style="padding:0 28px 24px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#f9fafb;border-left:4px solid #0b2a4a;border-radius:4px;">
+                <tr>
+                  <td style="padding:14px 16px;color:#374151;font-size:14px;line-height:1.55;">
+                    <p style="margin:0 0 6px;">• Der Code ist <strong>1 Stunde</strong> gültig.</p>
+                    <p style="margin:0 0 6px;">• Er funktioniert nur <strong>einmal</strong>.</p>
+                    <p style="margin:0;">• Mehrere E-Mails bekommen? Nur der Code aus der <strong>neuesten</strong> E-Mail gilt.</p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- Button to login page (opens the page only, does not log in) -->
+          <tr>
+            <td align="center" style="padding:0 28px 30px;">
+              <a href="https://schachklub-simmering.vercel.app/login" style="display:inline-block;background-color:#0b2a4a;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:13px 26px;border-radius:8px;">Zur Anmeldeseite</a>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="border-top:1px solid #e5e7eb;padding:18px 28px;color:#6b7280;font-size:12px;line-height:1.5;">
+              Sie haben keinen Code angefordert? Dann ignorieren Sie diese E-Mail einfach – ohne den Code kann sich niemand anmelden.
+              <br><br>
+              1. Simmeringer Schachklub · Wien
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
