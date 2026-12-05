@@ -1,54 +1,35 @@
-import Container from "@/app/_components/container";
-import { Intro } from "@/app/_components/intro";
-import { Vereinsabend } from "@/app/_components/vereinsabend";
-import { Kontakt } from "@/app/_components/contact";
-import { MoreStories } from "@/app/_components/more-stories";
-import { GalleryCarousel } from "@/app/_components/gallery-carousel";
-import { getRecentPosts, getCarouselGalleryImages, getClubSettings } from "@/lib/api";
+import { getLatestPosts } from "@/lib/api";
+import { getClubData } from "@/lib/schedule";
+import { getDailyPuzzle } from "@/lib/lichess";
+import { Hero } from "@/app/_components/home/hero";
+import { Termine } from "@/app/_components/home/termine";
+import { Mannschaften } from "@/app/_components/home/mannschaften";
+import { Neuigkeiten } from "@/app/_components/home/neuigkeiten";
+import { Raetsel } from "@/app/_components/home/raetsel";
+import { Mitglied } from "@/app/_components/home/mitglied";
+import { FuerMitglieder } from "@/app/_components/home/fuer-mitglieder";
+
+// Rebuilt at most hourly; chess-results and Lichess have their own cache times.
+// Admin changes (posts, settings) refresh the page immediately via revalidatePath.
+export const revalidate = 3600;
 
 export default async function Index() {
-  const [recentPosts, carouselImages, clubSettings] = await Promise.all([
-    getRecentPosts(),
-    getCarouselGalleryImages(5),
-    getClubSettings(),
+  const [{ settings, teams, tournament, events }, posts, puzzle] = await Promise.all([
+    getClubData(),
+    getLatestPosts(2),
+    getDailyPuzzle(),
   ]);
-
-  const showGalerie = carouselImages.length > 0;
-  const showAnkündigungen = recentPosts.length > 0;
 
   return (
     <main>
-      <Container>
-        <Intro/>
-        <div className="flex flex-col items-center space-y-16 py-16">
-          <div id="vereinsabend" className="w-full">
-            <Vereinsabend
-              location={clubSettings.vereinsabend_ort}
-              day={clubSettings.vereinsabend_tag}
-            />
-          </div>
-          <div id="kontakt" className="w-full">
-            <Kontakt
-              name={clubSettings.kontakt_name}
-              email={clubSettings.kontakt_email}
-              mobil={clubSettings.kontakt_mobil}
-            />
-          </div>
-          {showGalerie && (
-            <section id="galerie" className="w-full max-w-4xl">
-              <h2 className="mb-6 text-3xl font-bold tracking-tight">
-                Galerie
-              </h2>
-              <GalleryCarousel images={carouselImages} />
-            </section>
-          )}
-        </div>
-        {showAnkündigungen && (
-          <div id="ankündigungen">
-            <MoreStories posts={recentPosts} />
-          </div>
-        )}
-      </Container>
+      <Hero settings={settings} />
+      <div aria-hidden="true" className="chessboard-strip" style={{ "--a": "#0f2a47", "--b": "#f4ede1" } as React.CSSProperties} />
+      <Termine settings={settings} events={events} tournament={tournament} />
+      <Mannschaften teams={teams} />
+      <Neuigkeiten posts={posts} />
+      <Raetsel puzzle={puzzle} />
+      <Mitglied settings={settings} />
+      <FuerMitglieder />
     </main>
   );
 }

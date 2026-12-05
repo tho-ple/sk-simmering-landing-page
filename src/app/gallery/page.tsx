@@ -16,11 +16,11 @@ export default async function GalleryPage() {
       <Container>
         <Header />
         <section className="mb-32">
-          <h1 className="mb-8 text-4xl md:text-5xl font-bold tracking-tighter leading-tight">
+          <h1 className="mb-8 font-serif text-[clamp(38px,4.4vw,60px)] font-bold leading-none">
             Galerie
           </h1>
           {images.length === 0 ? (
-            <p className="text-gray-500 dark:text-gray-400">
+            <p className="text-muted">
               Noch keine Bilder vorhanden.
             </p>
           ) : (

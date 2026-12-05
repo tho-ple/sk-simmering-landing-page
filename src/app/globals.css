@@ -4,5 +4,50 @@
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: 4rem;
+  scroll-padding-top: 1rem;
+}
+
+body {
+  background-color: #f4ede1;
+  /* faint paper grain */
+  background-image: radial-gradient(rgba(29, 26, 22, 0.025) 1px, transparent 1px);
+  background-size: 5px 5px;
+  color: #1d1a16;
+}
+
+/* Bodoni: the browser would pick the display cut (optical size = font size), whose
+   hairlines are ~1px and get lost in the paper grain and on navy. A smaller optical
+   size keeps the high contrast but gives the thin strokes some body. */
+.font-serif {
+  font-variation-settings: "opsz" 16;
+}
+/* serif below ~36px (move markers, card titles, header name): sturdier still */
+.font-serif.opsz-sm,
+.opsz-sm .font-serif {
+  font-variation-settings: "opsz" 11;
+}
+
+@layer components {
+  /* small uppercase label used across the page */
+  .label {
+    @apply text-sm font-semibold uppercase tracking-label text-muted;
+  }
+  /* bare chess-move marker above a section heading */
+  .move {
+    @apply font-serif italic font-medium text-[22px] leading-none text-rust;
+    font-variation-settings: "opsz" 11;
+  }
+  .btn {
+    @apply inline-flex items-center gap-2.5 min-h-[48px] px-6 font-semibold no-underline transition-colors;
+  }
+  .btn-navy {
+    @apply btn bg-navy text-card hover:bg-ink;
+  }
+  .btn-outline {
+    @apply btn border border-ink text-ink hover:bg-ink hover:text-card;
+  }
+  .chessboard-strip {
+    height: 18px;
+    background: repeating-linear-gradient(90deg, var(--a) 0 18px, var(--b) 18px 36px);
+  }
 }
