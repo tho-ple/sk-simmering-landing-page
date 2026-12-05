@@ -136,6 +136,67 @@ export default function VereinsdatenPage() {
               onChange={(e) => update("vereinsabend_tag", e.target.value)}
               className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
+            <p className="mt-1 text-sm text-gray-500">Wochentag und Uhrzeit werden für den Kalender auf der Startseite verwendet.</p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Kein Vereinsabend an (z.B. 22.12.2026, 29.12.2026)</label>
+            <input
+              type="text"
+              value={settings.vereinsabend_ausfall ?? ""}
+              onChange={(e) => update("vereinsabend_ausfall", e.target.value)}
+              className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="mt-1 text-sm text-gray-500">Diese Tage werden im Kalender übersprungen.</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-8">
+        <h2 className="text-lg font-semibold text-gray-800 mb-4">Mitgliedschaft</h2>
+        <div className="space-y-4">
+          {[
+            ["mitglied_beitrag", "Jahresbeitrag in Euro (z.B. 60)"],
+            ["bank_empfaenger", "Empfänger:in (z.B. 1. Simmeringer Schachklub)"],
+            ["bank_iban", "IBAN"],
+            ["bank_bic", "BIC"],
+          ].map(([key, label]) => (
+            <div key={key}>
+              <label className="block text-sm font-medium text-gray-700 mb-1">{label}</label>
+              <input
+                type="text"
+                value={settings[key] ?? ""}
+                onChange={(e) => update(key, e.target.value)}
+                className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mb-8">
+        <h2 className="text-lg font-semibold text-gray-800 mb-1">chess-results</h2>
+        <p className="text-sm text-gray-500 mb-4">Tabellen, Ergebnisse und Termine werden automatisch von chess-results übernommen.</p>
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Link zum nächsten eigenen Turnier</label>
+            <input
+              type="text"
+              value={settings.turnier_url ?? ""}
+              onChange={(e) => update("turnier_url", e.target.value)}
+              placeholder="https://chess-results.com/tnr…"
+              className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="mt-1 text-sm text-gray-500">Nach dem Turnier verschwindet es von selbst. Leer lassen, wenn kein Turnier geplant ist.</p>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-gray-700 mb-1">Links zu den Mannschafts-Tabellen (einer pro Zeile)</label>
+            <textarea
+              rows={3}
+              value={settings.mannschaft_urls ?? ""}
+              onChange={(e) => update("mannschaft_urls", e.target.value)}
+              className="w-full px-3 py-2.5 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <p className="mt-1 text-sm text-gray-500">Einmal pro Saison: die chess-results-Seite der jeweiligen Klasse.</p>
           </div>
         </div>
       </div>

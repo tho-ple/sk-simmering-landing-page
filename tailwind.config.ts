@@ -1,7 +1,7 @@
 import type { Config } from "tailwindcss";
 
+// "Kaffeehaus-Schach": cream paper, navy + orange from the knight logo, warm ink.
 const config: Config = {
-  darkMode: "class",
   content: [
     "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -9,42 +9,30 @@ const config: Config = {
   ],
   theme: {
     extend: {
-      backgroundImage: {
-        "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
-        "gradient-conic":
-          "conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))",
-      },
       colors: {
-        "accent-1": "#FAFAFA",
-        "accent-2": "#EAEAEA",
-        "accent-7": "#333",
-        success: "#0070f3",
-        cyan: "#79FFE1",
+        paper: "#f4ede1",
+        card: "#fbf7ef",
+        ink: "#1d1a16",
+        navy: "#0f2a47",
+        orange: { DEFAULT: "#e8892a", light: "#f2a04a" },
+        rust: "#a5520c",
+        muted: "#5a5148",
+        line: "#c9bfae",
+        "line-soft": "#e2d8c6",
+        mist: "#cfd6df",
+        wood: { light: "#f4ead8", dark: "#c99a63" },
       },
-      spacing: {
-        28: "7rem",
-      },
-      letterSpacing: {
-        tighter: "-.04em",
-      },
-      fontSize: {
-        "5xl": "2.5rem",
-        "6xl": "2.75rem",
-        "7xl": "4.5rem",
-        "8xl": "6.25rem",
+      fontFamily: {
+        serif: ["var(--font-serif)", "Didot", "Georgia", "serif"],
+        sans: ["var(--font-sans)", "Helvetica Neue", "Arial", "sans-serif"],
       },
       boxShadow: {
-        sm: "0 5px 10px rgba(0, 0, 0, 0.12)",
-        md: "0 8px 30px rgba(0, 0, 0, 0.12)",
+        hard: "6px 6px 0 #0f2a47",
+        "hard-ink": "6px 6px 0 #1d1a16",
+        "hard-lg": "10px 10px 0 #0f2a47",
       },
-      keyframes: {
-        fadeIn: {
-          '0%': { opacity: "0", transform: "translateY(-10px)" },
-          '100%': { opacity: "1", transform: "translateY(0)" },
-        },
-      },
-      animation: {
-        'fade-in': 'fadeIn 0.8s ease-out forwards',
+      letterSpacing: {
+        label: "0.1em",
       },
     },
   },

@@ -68,6 +68,7 @@ export async function POST(request: NextRequest) {
 
     revalidatePath("/");
     revalidatePath("/admin/blog");
+    revalidatePath("/posts");
     revalidatePath(`/posts/${slug}`);
 
     return NextResponse.json({ slug }, { status: 201 });
@@ -95,6 +96,7 @@ export async function DELETE(request: NextRequest) {
 
     revalidatePath("/");
     revalidatePath("/admin/blog");
+    revalidatePath("/posts");
     revalidatePath(`/posts/${slug}`);
 
     return NextResponse.json({ ok: true });

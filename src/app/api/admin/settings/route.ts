@@ -1,18 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { getClubSettings } from "@/lib/api";
 
+// Same values the site uses: stored settings merged with the defaults.
 export async function GET() {
   try {
-    const sb = getSupabaseAdmin();
-    const { data, error } = await sb.from("club_settings").select("key, value");
-    if (error) throw error;
-
-    const settings: Record<string, string> = {};
-    for (const row of data as { key: string; value: string }[]) {
-      settings[row.key] = row.value;
-    }
-    return NextResponse.json(settings);
+    return NextResponse.json(await getClubSettings());
   } catch {
     return NextResponse.json({}, { status: 500 });
   }
@@ -35,7 +29,8 @@ export async function PUT(request: NextRequest) {
 
     if (error) throw error;
 
-    revalidatePath("/");
+    revalidatePath("/", "layout"); // footer + metadata use settings on every page
+    revalidatePath("/kalender.ics");
 
     return NextResponse.json({ ok: true });
   } catch {

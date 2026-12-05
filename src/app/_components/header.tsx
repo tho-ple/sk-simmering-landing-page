@@ -1,12 +1,13 @@
 import Link from "next/link";
 
+// Subpages: the site header sits in the layout, so this is only a way back.
 const Header = () => {
   return (
-    <h2 className="text-2xl md:text-3xl font-bold tracking-tight md:tracking-tighter leading-tight mb-20 pt-20 flex items-center">
-      <Link href="/" className="hover:underline">
-      1. Simmeringer Schachklub
+    <p className="pt-10 mb-10">
+      <Link href="/" className="font-semibold text-navy hover:text-rust">
+        ← Zur Startseite
       </Link>
-    </h2>
+    </p>
   );
 };
 

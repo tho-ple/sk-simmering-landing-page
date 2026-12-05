@@ -49,7 +49,7 @@ export async function generateMetadata(props: Params): Promise<Metadata> {
     return notFound();
   }
 
-  const title = `${post.title} | 1. Simmeringer Schachverein - Blog`;
+  const title = `${post.title} | 1. Simmeringer Schachklub`;
 
   return {
     title,
