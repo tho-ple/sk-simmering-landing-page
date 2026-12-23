@@ -1,5 +1,5 @@
 import type { ClubSettings } from "@/lib/api";
-import { nextClubEvening, parseClubEvening, parseDateList } from "@/lib/dates";
+import { formatShort, nextClubEvening, parseClubEvening, parseDateList, upcomingRelocations } from "@/lib/dates";
 import { ClubCalendar } from "./club-calendar";
 
 export function Hero({ settings }: { settings: ClubSettings }) {
@@ -7,7 +7,11 @@ export function Hero({ settings }: { settings: ClubSettings }) {
   const [when, whenNote] = settings.vereinsabend_tag.split(/\s*\(/);
   const rule = parseClubEvening(settings.vereinsabend_tag);
   const cancelled = parseDateList(settings.vereinsabend_ausfall);
-  const route = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(settings.vereinsabend_ort)}`;
+  const relocations = rule ? upcomingRelocations(settings.vereinsabend_ortswechsel, rule, cancelled) : [];
+  const next = rule && nextClubEvening(rule, cancelled);
+  const moved = relocations.find((r) => r.date === next?.iso); // the next evening is somewhere else
+  const [movedVenue, ...movedAddress] = moved?.place.split(",").map((p) => p.trim()) ?? [];
+  const route = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(moved?.place ?? settings.vereinsabend_ort)}`;
 
   return (
     <section id="top" className="max-w-[1240px] mx-auto px-5 md:px-7 pt-14 pb-[72px] grid gap-x-12 gap-y-12 items-start grid-cols-1 lg:grid-cols-2">
@@ -17,6 +21,17 @@ export function Hero({ settings }: { settings: ClubSettings }) {
           {rule ? `${weekdayPlural(rule.weekday)} wird in Simmering ` : "In Simmering wird "}
           <em className="font-medium text-navy">Schach</em> gespielt.
         </h1>
+
+        {moved && (
+          <div role="note" className="bg-orange border-2 border-ink shadow-hard p-6 md:px-7 max-w-[520px]">
+            <p className="label !text-ink">Anderer Ort am {formatShort(moved.date)}</p>
+            <p className="mt-1 text-xl font-semibold">
+              {movedVenue}
+              {movedAddress.length > 0 && <span className="block font-normal text-[17px]">{movedAddress.join(", ")}</span>}
+            </p>
+            {moved.note && <p className="mt-2 text-[17px]">{moved.note}</p>}
+          </div>
+        )}
 
         <dl className="bg-card border border-ink shadow-hard p-6 md:px-7 grid grid-cols-[auto_1fr] items-baseline gap-x-5 gap-y-3 max-w-[520px]">
           <dt className="label">Wann</dt>
@@ -38,7 +53,7 @@ export function Hero({ settings }: { settings: ClubSettings }) {
 
         <div className="flex flex-wrap gap-3.5">
           <a href={route} className="btn-navy">
-            Route planen
+            Route planen{moved && ` (${movedVenue})`}
             <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
               <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
@@ -46,7 +61,7 @@ export function Hero({ settings }: { settings: ClubSettings }) {
         </div>
       </div>
 
-      {rule && <ClubCalendar rule={rule} cancelled={cancelled} initial={nextClubEvening(rule, cancelled)} />}
+      {rule && next && <ClubCalendar rule={rule} cancelled={cancelled} relocations={relocations} initial={next} />}
     </section>
   );
 }

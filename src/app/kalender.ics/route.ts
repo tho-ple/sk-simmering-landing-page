@@ -2,7 +2,7 @@
 // club's tournament. Built from the same data as the homepage, so it updates itself.
 
 import { getClubData } from "@/lib/schedule";
-import { addDays, parseClubEvening, parseDateList, viennaNow, weekdayOf } from "@/lib/dates";
+import { addDays, parseClubEvening, parseDateList, upcomingRelocations, viennaNow, weekdayOf } from "@/lib/dates";
 
 export const revalidate = 3600;
 
@@ -52,15 +52,27 @@ export async function GET() {
   const rule = parseClubEvening(settings.vereinsabend_tag);
   if (rule) {
     const today = viennaNow().iso;
+    const cancelled = parseDateList(settings.vereinsabend_ausfall);
     const first = addDays(today, (rule.weekday - weekdayOf(today) + 7) % 7);
     lines.push(
       "BEGIN:VEVENT", `UID:vereinsabend@schachklub-simmering`, `DTSTAMP:${stamp}`,
       `DTSTART;TZID=Europe/Vienna:${local(first, rule.start)}`,
       `DTEND;TZID=Europe/Vienna:${local(first, plusHours(rule.start, 4))}`,
       `RRULE:FREQ=WEEKLY;BYDAY=${BYDAY[rule.weekday]}`,
-      ...parseDateList(settings.vereinsabend_ausfall).map((d) => `EXDATE;TZID=Europe/Vienna:${local(d, rule.start)}`),
+      ...cancelled.map((d) => `EXDATE;TZID=Europe/Vienna:${local(d, rule.start)}`),
       `SUMMARY:${escape("Vereinsabend")}`, `LOCATION:${escape(settings.vereinsabend_ort)}`, "END:VEVENT"
     );
+    // One evening at another venue: replaces that single occurrence of the series.
+    for (const r of upcomingRelocations(settings.vereinsabend_ortswechsel, rule, cancelled)) {
+      lines.push(
+        "BEGIN:VEVENT", `UID:vereinsabend@schachklub-simmering`, `DTSTAMP:${stamp}`,
+        `RECURRENCE-ID;TZID=Europe/Vienna:${local(r.date, rule.start)}`,
+        `DTSTART;TZID=Europe/Vienna:${local(r.date, rule.start)}`,
+        `DTEND;TZID=Europe/Vienna:${local(r.date, plusHours(rule.start, 4))}`,
+        `SUMMARY:${escape("Vereinsabend (anderer Ort)")}`, `LOCATION:${escape(r.place)}`,
+        ...(r.note ? [`DESCRIPTION:${escape(r.note)}`] : []), "END:VEVENT"
+      );
+    }
   }
 
   for (const e of events) {

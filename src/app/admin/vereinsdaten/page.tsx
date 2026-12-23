@@ -1,6 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { parseClubEvening, parseDateList, parseRelocations, viennaNow } from "@/lib/dates";
+import { RelocationEditor, validateRelocations } from "./relocation-editor";
 
 type ValidationErrors = Record<string, string>;
 
@@ -17,6 +19,13 @@ function validate(settings: Record<string, string>): ValidationErrors {
       errors[key] = "Pflichtfeld";
     }
   }
+
+  const relocationError = validateRelocations(
+    parseRelocations(settings.vereinsabend_ortswechsel),
+    parseClubEvening(settings.vereinsabend_tag ?? ""),
+    parseDateList(settings.vereinsabend_ausfall ?? "")
+  );
+  if (relocationError) errors.vereinsabend_ortswechsel = relocationError;
 
   if (settings.impressum_email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(settings.impressum_email)) {
     errors.impressum_email = "Ungültige E-Mail-Adresse";
@@ -72,9 +81,21 @@ export default function VereinsdatenPage() {
   }, []);
 
   const handleSave = async () => {
-    const validationErrors = validate(settings);
+    // Past relocations have done their job; drop them so the list stays short.
+    const today = viennaNow().iso;
+    const current = {
+      ...settings,
+      vereinsabend_ortswechsel: JSON.stringify(
+        parseRelocations(settings.vereinsabend_ortswechsel).filter((r) => !r.date || r.date >= today)
+      ),
+    };
+    setSettings(current);
+    const validationErrors = validate(current);
     setErrors(validationErrors);
-    if (Object.keys(validationErrors).length > 0) return;
+    if (Object.keys(validationErrors).length > 0) {
+      setError("Nicht gespeichert – bitte die rot markierten Angaben prüfen.");
+      return;
+    }
 
     setSaving(true);
     setError("");
@@ -83,7 +104,7 @@ export default function VereinsdatenPage() {
       const res = await fetch("/api/admin/settings", {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(settings),
+        body: JSON.stringify(current),
       });
       if (!res.ok) {
         setError("Fehler beim Speichern.");
@@ -148,6 +169,11 @@ export default function VereinsdatenPage() {
             />
             <p className="mt-1 text-sm text-gray-500">Diese Tage werden im Kalender übersprungen.</p>
           </div>
+          <RelocationEditor
+            value={parseRelocations(settings.vereinsabend_ortswechsel)}
+            onChange={(list) => update("vereinsabend_ortswechsel", JSON.stringify(list))}
+            error={errors.vereinsabend_ortswechsel}
+          />
         </div>
       </div>
 

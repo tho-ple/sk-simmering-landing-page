@@ -1,6 +1,6 @@
 import type { ClubSettings } from "@/lib/api";
 import type { TournamentInfo } from "@/lib/chess-results";
-import { formatShort, formatLong } from "@/lib/dates";
+import { formatShort, formatLong, parseClubEvening, parseDateList, upcomingRelocations } from "@/lib/dates";
 import type { ScheduleEvent } from "@/lib/schedule";
 
 const SITE_HOST = "schachklub-simmering.vercel.app";
@@ -9,7 +9,16 @@ type Props = { settings: ClubSettings; events: ScheduleEvent[]; tournament: Tour
 
 export function Termine({ settings, events, tournament }: Props) {
   const venue = settings.vereinsabend_ort.split(",")[0].trim();
+  const rule = parseClubEvening(settings.vereinsabend_tag);
+  const relocations = rule
+    ? upcomingRelocations(settings.vereinsabend_ortswechsel, rule, parseDateList(settings.vereinsabend_ausfall))
+    : [];
   const rows = [
+    ...relocations.map((r) => ({
+      date: `${formatShort(r.date)}, ${rule!.start}`,
+      what: `Vereinsabend an einem anderen Ort${r.note ? ` – ${r.note}` : ""}`,
+      where: r.place,
+    })),
     { date: settings.vereinsabend_tag.replace(/^(\w+)/, "Jeden $1"), what: "Vereinsabend – freies Spiel", where: venue },
     ...events.slice(0, 5).map((e) => ({
       date: `${formatShort(e.date)}${e.time ? `, ${e.time}` : ""}`,
