@@ -123,3 +123,20 @@ export function nextClubEvening(rule: ClubEveningRule, cancelled: string[], now 
     monthName: MONTHS[d.getUTCMonth()],
   };
 }
+
+export interface MovedEvening {
+  date: string;
+  place: string;
+  /** First evening back at the regular venue, "5. Jänner" */
+  backOn: string;
+}
+
+/** Set if the next club evening is at another venue. */
+export function movedEvening(rule: ClubEveningRule | null, cancelled: string[], relocations: Relocation[]): MovedEvening | null {
+  if (!rule) return null;
+  const next = nextClubEvening(rule, cancelled);
+  const moved = relocations.find((r) => r.date === next.iso);
+  if (!moved) return null;
+  const back = nextClubEvening(rule, [...cancelled, ...relocations.map((r) => r.date)]);
+  return { date: moved.date, place: moved.place, backOn: `${back.day}. ${back.monthName}` };
+}

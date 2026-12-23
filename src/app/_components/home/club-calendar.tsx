@@ -1,25 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { nextClubEvening, type ClubEveningRule, type NextEvening, type Relocation } from "@/lib/dates";
+import { nextClubEvening, type ClubEveningRule, type NextEvening } from "@/lib/dates";
 
 type Props = {
   rule: ClubEveningRule;
   cancelled: string[];
-  relocations: Relocation[];
   initial: NextEvening;
 };
 
 // Tear-off calendar sheet. The server renders it; the browser recomputes it so a
 // cached page never shows yesterday's date.
-export function ClubCalendar({ rule, cancelled, relocations, initial }: Props) {
+export function ClubCalendar({ rule, cancelled, initial }: Props) {
   const [next, setNext] = useState(initial);
   useEffect(() => {
     setNext(nextClubEvening(rule, cancelled));
   }, [rule, cancelled]);
 
   const today = next.isToday;
-  const moved = relocations.find((r) => r.date === next.iso);
   const when = today
     ? `ab ${rule.start} – komm vorbei!`
     : `${next.daysAway === 1 ? "morgen" : `in ${next.daysAway} Tagen`} · ab ${rule.start}`;
@@ -42,10 +40,7 @@ export function ClubCalendar({ rule, cancelled, relocations, initial }: Props) {
           <p className="mt-4 font-serif italic text-[30px] leading-none">{today ? "Heute" : next.weekdayName}</p>
           <p className="font-serif font-bold leading-[0.95] tracking-[-0.04em] text-[clamp(150px,17vw,230px)]">{next.day}</p>
           <p className="mb-5 text-[15px] tracking-[0.3em] uppercase font-semibold">{next.monthName}</p>
-          <p className="-mx-7 self-stretch border-t-2 border-dashed border-ink py-4 px-5 text-lg font-semibold">
-            {when}
-            {moved && <span className="block">Ort: {moved.place.split(",")[0].trim()}</span>}
-          </p>
+          <p className="-mx-7 self-stretch border-t-2 border-dashed border-ink py-4 px-5 text-lg font-semibold">{when}</p>
         </div>
       </div>
     </div>
