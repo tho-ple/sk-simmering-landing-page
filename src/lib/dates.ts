@@ -2,7 +2,7 @@
 // All "civil" dates are ISO strings (YYYY-MM-DD) in Vienna time.
 
 export const MONTHS = ["Jänner", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"];
-const WEEKDAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
+export const WEEKDAYS = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 const WEEKDAYS_SHORT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
 /** Today's date and hour in Vienna. */
@@ -67,6 +67,35 @@ export function parseDateList(text: string): string[] {
   );
 }
 
+/** A single club evening that takes place somewhere else. */
+export interface Relocation {
+  date: string; // ISO
+  place: string; // "Gasthaus Markovic, Felsgasse 7, 1110 Wien"
+  note: string; // optional, e.g. the reason
+}
+
+/** Reads the stored JSON list. Keeps unfinished rows, so the admin form can use it too. */
+export function parseRelocations(json: string): Relocation[] {
+  try {
+    const list: unknown = JSON.parse(json || "[]");
+    if (!Array.isArray(list)) return [];
+    return list
+      .filter((r) => r && typeof r === "object")
+      .map((r) => ({ date: String(r.date ?? ""), place: String(r.place ?? ""), note: String(r.note ?? "") }));
+  } catch {
+    return [];
+  }
+}
+
+/** Relocations that apply: from today on, on a club evening that is not cancelled, sorted. */
+export function upcomingRelocations(json: string, rule: ClubEveningRule, cancelled: string[], now = new Date()): Relocation[] {
+  const today = viennaNow(now).iso;
+  return parseRelocations(json)
+    .filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.date) && r.place.trim())
+    .filter((r) => r.date >= today && weekdayOf(r.date) === rule.weekday && !cancelled.includes(r.date))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 export interface NextEvening {
   iso: string;
   isToday: boolean;
@@ -93,4 +122,21 @@ export function nextClubEvening(rule: ClubEveningRule, cancelled: string[], now 
     day: d.getUTCDate(),
     monthName: MONTHS[d.getUTCMonth()],
   };
+}
+
+export interface MovedEvening {
+  date: string;
+  place: string;
+  /** First evening back at the regular venue, "5. Jänner" */
+  backOn: string;
+}
+
+/** Set if the next club evening is at another venue. */
+export function movedEvening(rule: ClubEveningRule | null, cancelled: string[], relocations: Relocation[]): MovedEvening | null {
+  if (!rule) return null;
+  const next = nextClubEvening(rule, cancelled);
+  const moved = relocations.find((r) => r.date === next.iso);
+  if (!moved) return null;
+  const back = nextClubEvening(rule, [...cancelled, ...relocations.map((r) => r.date)]);
+  return { date: moved.date, place: moved.place, backOn: `${back.day}. ${back.monthName}` };
 }

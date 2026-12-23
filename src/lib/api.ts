@@ -116,6 +116,8 @@ export interface ClubSettings {
   vereinsabend_tag: string;
   /** Dates without a club evening, e.g. "22.12.2026, 29.12.2026" */
   vereinsabend_ausfall: string;
+  /** JSON list of club evenings at another venue, see Relocation in dates.ts */
+  vereinsabend_ortswechsel: string;
   impressum_name: string;
   impressum_adresse: string;
   impressum_plz_ort: string;
@@ -143,6 +145,10 @@ const DEFAULT_SETTINGS: ClubSettings = {
   vereinsabend_ort: "Weinhaus Hochmayer, Simmeringer Hauptstraße 42, 1110 Wien",
   vereinsabend_tag: "Dienstag ab 16:00",
   vereinsabend_ausfall: "",
+  // Applies until the settings are first saved in the admin area; past dates are ignored.
+  vereinsabend_ortswechsel: JSON.stringify([
+    { date: "2026-12-29", place: "Gasthaus Markovic, Felsgasse 7, 1110 Wien", note: "Weinhaus Hochmayer geschlossen" },
+  ]),
   impressum_name: "1. Simmeringer Schachklub",
   impressum_adresse: "Grillgasse 14A",
   impressum_plz_ort: "1110 Wien",
