@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { GALLERY_ENABLED } from "@/lib/features";
 import { createBrowserClient } from "@supabase/ssr";
 
 const tabs = [
   { label: "Blog", href: "/admin/blog" },
   { label: "Vereinsdaten", href: "/admin/vereinsdaten" },
-  { label: "Gallerie", href: "/admin/gallerie" },
+  ...(GALLERY_ENABLED ? [{ label: "Gallerie", href: "/admin/gallerie" }] : []),
 ];
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { GALLERY_ENABLED } from "@/lib/features";
 
-const links = [
-  { href: "/gallery", label: "Alle Fotos in der Galerie", internal: true },
+const links: { href: string; label: string; internal?: boolean }[] = [
+  ...(GALLERY_ENABLED ? [{ href: "/gallery", label: "Alle Fotos in der Galerie", internal: true }] : []),
   { href: "https://lichess.org/team/1-simmeringer-schachklub", label: "Online-Klub auf Lichess" },
   { href: "https://www.chess.com/club/1-simmeringer-schachklub/join", label: "Online-Klub auf Chess.com" },
 ];
