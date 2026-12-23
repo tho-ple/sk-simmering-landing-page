@@ -1,4 +1,6 @@
 import { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { GALLERY_ENABLED } from "@/lib/features";
 import Container from "@/app/_components/container";
 import Header from "@/app/_components/header";
 import { GalleryGrid } from "@/app/_components/gallery-grid";
@@ -9,6 +11,8 @@ export const metadata: Metadata = {
 };
 
 export default async function GalleryPage() {
+  if (!GALLERY_ENABLED) notFound();
+
   const images = await getAllGalleryImages();
 
   return (

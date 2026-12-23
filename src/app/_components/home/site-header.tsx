@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { GALLERY_ENABLED } from "@/lib/features";
 
 const links = [
   { href: "/#termine", label: "Termine" },
   { href: "/#mannschaften", label: "Mannschaften" },
   { href: "/#neuigkeiten", label: "Neuigkeiten" },
   { href: "/#mitglied", label: "Mitglied werden" },
-  { href: "/gallery", label: "Galerie" },
+  ...(GALLERY_ENABLED ? [{ href: "/gallery", label: "Galerie" }] : []),
   { href: "/#kontakt", label: "Kontakt" },
 ];
 
